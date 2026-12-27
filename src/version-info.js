@@ -5,7 +5,7 @@
 
 export const APP_INFO = {
   name: 'Marko',
-  version: '1.4.0',
+  version: '2.0.0',
   releaseDate: 'November 2026',
   channel: 'Stable Channel',
   tagline: 'High-performance cross-platform Markdown (.md) Viewer & Editor',
@@ -29,9 +29,28 @@ export const APP_INFO = {
   ],
   changelog: [
     {
-      version: '1.4.0',
+      version: '2.0.0',
       date: 'November 2026',
       isLatest: true,
+      title: 'Opens Word, Excel, PDF, text and images; a calmer new look; a free open-source assistant',
+      highlights: [
+        'Open Word (.docx), Excel and other spreadsheets (.xlsx, .xls, .ods, .csv), PDF, text and code files, and images, as well as Markdown.',
+        'Edit Word documents and spreadsheets and save them back in their own format. Copy the text out of a PDF with "Edit as text".',
+        'Spreadsheets recalculate formulas as you type (SUM, AVERAGE, IF, VLOOKUP and more), with range totals, sorting, and adding or removing rows and columns.',
+        'PDF tools: rotate, delete, reorder and extract pages, add another PDF, type text, highlight, sign and fill in forms, with undo.',
+        'Find and replace (Ctrl+H), plus H1, H2, H3, underline and highlight buttons. Underline and highlight are kept when you save a Word document.',
+        'New design: documents appear as a page on a desk, with a book typeface for reading and Day, Night and Sepia themes.',
+        'New assistant: free online models with your own OpenRouter key, Ollama on your own computer, or any OpenAI-compatible server. Claude has been removed.',
+        'Now available for macOS and iPhone/iPad alongside Windows (64-bit and 32-bit) and Android.',
+        'Safer installs: the Windows app no longer runs hidden scripts or writes to the registry at start-up, and the Android app is properly signed.',
+        'No more lost work: Marko asks before discarding changes, keeps a recovery copy, saves files safely, and never overwrites the wrong file after a drop or rename.',
+        'Many fixes: prices with $ no longer turn into maths, duplicate headings link correctly, external links open in your browser, and the side panel no longer collapses on its own.'
+      ]
+    },
+    {
+      version: '1.4.0',
+      date: 'November 2026',
+      isLatest: false,
       title: 'Menu Bar Scrolling Fix, Touchscreen Gestures, File Management & Redesigned Homepage',
       highlights: [
         'Menu Bar Smooth Scrolling Fix: Completely eliminated the scroll clipping glitch in the navigation sidebar, ensuring all headings, favorites, and recent documents scroll smoothly without obstruction.',

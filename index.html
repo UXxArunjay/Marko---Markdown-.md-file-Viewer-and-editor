@@ -3,846 +3,479 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Marko — Universal Markdown (.md) Viewer & Editor</title>
-    <meta name="description" content="Cross-platform Markdown Viewer and Editor for macOS, Windows, Linux, Android, and iOS." />
-    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
-    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
-    <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
-    <link rel="apple-touch-icon" href="/icon-192.png" />
-    <link rel="manifest" href="/manifest.webmanifest" />
-
-    <!-- Google Fonts: Inter & JetBrains Mono -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
+    <meta name="color-scheme" content="light dark" />
+    <title>Marko</title>
+    <meta name="description" content="Marko opens and edits Markdown, Word, Excel, PDF, text and code files on Windows, Android and the web." />
+    <link rel="icon" type="image/x-icon" href="./favicon.ico" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
   </head>
   <body class="mode-view">
-    <!-- Reading Progress Indicator (0% to 100%) -->
     <div id="readingProgressBar" class="reading-progress-bar" style="width: 0%;"></div>
 
-    <!-- Zen Mode Floating Exit HUD Pill -->
+    <!-- Focus mode: small exit control -->
     <div id="zenFloatingHud" class="zen-floating-hud" style="display: none;">
       <div class="zen-hud-content">
-        <span class="zen-hud-icon">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
-        </span>
-        <span class="zen-hud-text">Zen Mode • Tap anywhere to restore</span>
-        <button id="btnExitZen" class="btn-exit-zen" title="Exit Zen Fullscreen (Esc or F11)">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        <span class="zen-hud-text">Focus mode</span>
+        <button id="btnExitZen" class="btn-exit-zen" title="Leave focus mode (Esc)" aria-label="Leave focus mode">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
         </button>
       </div>
     </div>
 
     <div id="app">
-      <!-- ================= Top Navigation Bar ================= -->
       <header class="app-header">
         <div class="header-left">
-          <button id="btnSidebarToggle" class="btn-icon-only" title="Toggle Sidebar Menu (Ctrl+B)">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+          <button id="btnSidebarToggle" class="btn-icon-only" title="Show or hide the side panel (Ctrl+B)" aria-label="Side panel">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"></rect><line x1="9" y1="4" x2="9" y2="20"></line></svg>
           </button>
 
-          <!-- Interactive Marko Brand Badge: Opens About & Updates -->
-          <div class="brand-badge" id="brandBadge" role="button" tabindex="0" title="About Marko, Version & Updates (Click)">
-            <img src="/icon-48.png" width="22" height="22" alt="Marko" style="border-radius: 6px; display: inline-block; object-fit: contain; box-shadow: 0 2px 6px rgba(0,0,0,0.3);" />
-            <span>Marko</span>
-            <span class="brand-version-badge" id="headerVersionBadge">v1.4.0</span>
+          <div class="brand-badge" id="brandBadge" role="button" tabindex="0" title="About Marko">
+            <img src="./icon-48.png" width="20" height="20" alt="" />
+            <span class="brand-word">Marko</span>
+            <span class="brand-version-badge" id="headerVersionBadge" hidden></span>
           </div>
 
-          <!-- Home Button -->
-          <button id="btnNavHome" class="btn-icon-only btn-nav-home is-active" title="Go to Homepage & Library" aria-label="Homepage">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+          <button id="btnNavHome" class="btn-icon-only btn-nav-home is-active" title="Home" aria-label="Home">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path></svg>
           </button>
 
-          <div id="currentFilePill" class="current-file-pill" title="Click to rename document">
-            <svg class="file-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-            <span id="currentFileName">README.md</span>
+          <div id="currentFilePill" class="current-file-pill" title="Rename" role="button" tabindex="0">
+            <span id="currentFileName">Home</span>
             <span id="dirtyIndicator" class="dirty-indicator" style="display: none;" title="Unsaved changes"></span>
           </div>
 
-          <!-- Favorite Star Button for active document -->
-          <button id="btnHeaderFavorite" class="btn-icon-only btn-star-header" title="Toggle Favorite (Bookmark document)" aria-label="Favorite">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+          <button id="btnHeaderFavorite" class="btn-icon-only btn-star-header" title="Star this file" aria-label="Star">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
           </button>
         </div>
 
-        <!-- Center Mode Switcher: View (Default) / Edit / Split -->
         <div class="header-center">
-          <div class="mode-segmented-control" role="tablist">
-            <button id="btnModeView" class="mode-btn is-active" title="Reading & Preview Mode (Default)">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-              <span>View</span>
-              <span class="badge-default">Default</span>
-            </button>
-            <button id="btnModeEdit" class="mode-btn" title="Edit Markdown Source (Ctrl+E)">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-              <span>Edit</span>
-            </button>
-            <button id="btnModeSplit" class="mode-btn" title="Side-by-side Editor & Live Preview">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="12" y1="3" x2="12" y2="21"></line></svg>
-              <span>Split</span>
-            </button>
+          <div class="mode-segmented-control" role="tablist" aria-label="View mode">
+            <button id="btnModeView" class="mode-btn is-active" role="tab" title="Read">Read</button>
+            <button id="btnModeEdit" class="mode-btn" role="tab" title="Edit (Ctrl+E)">Edit</button>
+            <button id="btnModeSplit" class="mode-btn" role="tab" title="Edit with preview side by side">Side by side</button>
           </div>
         </div>
 
-        <!-- Right Action Controls -->
         <div class="header-right">
-          <button id="btnNavManual" class="btn-action btn-manual-nav" title="Open Marko User Manual (Help)">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-            <span>Manual</span>
+          <button id="btnNewFile" class="btn-action btn-text" title="New document (Ctrl+N)">New</button>
+          <button id="btnOpenFile" class="btn-action btn-text" title="Open a file (Ctrl+O)">Open</button>
+          <button id="btnSaveFile" class="btn-action btn-primary" title="Save (Ctrl+S)">Save</button>
+
+          <span class="header-divider" aria-hidden="true"></span>
+
+          <button id="btnAssistantToggle" class="btn-icon-only" title="Assistant (Ctrl+J)" aria-label="Assistant">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path><line x1="8.5" y1="10.5" x2="15.5" y2="10.5"></line><line x1="8.5" y1="13.5" x2="13" y2="13.5"></line></svg>
           </button>
 
-          <button id="btnNewFile" class="btn-action" title="Create New Document (Ctrl+N)">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-            <span>New</span>
+          <button id="btnSearchToggle" class="btn-icon-only" title="Find in document (Ctrl+F)" aria-label="Find">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16" y2="16"></line></svg>
           </button>
 
-          <button id="btnOpenFile" class="btn-action" title="Open .md File from disk (Ctrl+O)">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
-            <span>Open</span>
-          </button>
-
-          <button id="btnSaveFile" class="btn-action btn-primary" title="Save Document (Ctrl+S)">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
-            <span>Save</span>
-          </button>
-
-          <!-- Export Dropdown -->
           <div class="dropdown-container" id="exportDropdownContainer">
-            <button id="btnExportDropdown" class="btn-action" title="Export & Share">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg>
-              <span>Export</span>
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            <button id="btnExportDropdown" class="btn-icon-only" title="Share and export" aria-label="Share and export">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"></path><polyline points="16 7 12 3 8 7"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
             </button>
             <div class="dropdown-menu">
-              <button class="dropdown-item" id="btnExportPdf">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
-                <span>Export to PDF (Print)</span>
-              </button>
-              <button class="dropdown-item" id="btnExportHtml">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
-                <span>Export as HTML</span>
-              </button>
-              <button class="dropdown-item" id="btnExportMarkdown">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                <span>Export as Markdown (.md)</span>
-              </button>
+              <button class="dropdown-item" id="btnExportPdf">Print or save as PDF</button>
+              <button class="dropdown-item" id="btnExportHtml">Save as web page (.html)</button>
+              <button class="dropdown-item" id="btnExportMarkdown">Save as Markdown (.md)</button>
               <div class="dropdown-divider"></div>
-              <button class="dropdown-item" id="btnCopyHtml">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                <span>Copy Rendered HTML</span>
-              </button>
-              <button class="dropdown-item" id="btnCopyMarkdown">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                <span>Copy Raw Markdown</span>
-              </button>
+              <button class="dropdown-item" id="btnCopyHtml">Copy as formatted HTML</button>
+              <button class="dropdown-item" id="btnCopyMarkdown">Copy Markdown</button>
             </div>
           </div>
 
-          <!-- Claude AI Assistant Button -->
-          <button id="btnClaudeToggle" class="btn-action btn-claude" title="Claude AI Markdown Assistant (Ctrl+J / Alt+C)">
-            <svg class="claude-sparkle-nav" width="15" height="15" viewBox="0 0 24 24" fill="none">
-              <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" fill="currentColor" />
-            </svg>
-            <span>Claude AI</span>
-            <span class="badge-claude-ai">3.7</span>
-          </button>
-
-          <!-- Search Button -->
-          <button id="btnSearchToggle" class="btn-icon-only" title="Find in document (Ctrl+F)">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-          </button>
-
-          <!-- Zen Fullscreen Toggle Button -->
-          <button id="btnFullscreenToggle" class="btn-icon-only" title="Zen Fullscreen (Single Tap in View Mode / F11)" aria-label="Toggle Fullscreen">
-            <svg class="icon-expand" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
-            <svg class="icon-compress" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;"><path d="M4 14h6m0 0v6m0-6L3 21m17-7h-6m0 0v6m0-6l7 7M14 4v6m0 0h6m-6 0l7-7M4 10h6m0 0V4m0 6L3 3"></path></svg>
-          </button>
-
-          <!-- Reading Typography & Style Toggle Button -->
-          <button id="btnTypographyToggle" class="btn-icon-only" title="Reading & Typography Style" aria-label="Typography">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"></polyline><line x1="9" y1="20" x2="15" y2="20"></line><line x1="12" y1="4" x2="12" y2="20"></line></svg>
-          </button>
-
-          <!-- Theme Dropdown -->
           <div class="dropdown-container" id="themeDropdownContainer">
-            <button id="btnThemeDropdown" class="btn-icon-only" title="Switch Theme (Dark, Light, Sepia)">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+            <button id="btnThemeDropdown" class="btn-icon-only" title="Appearance" aria-label="Appearance">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"></circle><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"></path></svg>
             </button>
             <div class="dropdown-menu">
-              <button class="dropdown-item" data-set-theme="dark">
-                <span>🌙 Dark (Default)</span>
-              </button>
-              <button class="dropdown-item" data-set-theme="light">
-                <span>☀️ Light Mode</span>
-              </button>
-              <button class="dropdown-item" data-set-theme="sepia">
-                <span>📜 Sepia Reader</span>
+              <button class="dropdown-item" data-set-theme="light">Day</button>
+              <button class="dropdown-item" data-set-theme="dark">Night</button>
+              <button class="dropdown-item" data-set-theme="sepia">Sepia</button>
+              <div class="dropdown-divider"></div>
+              <button class="dropdown-item" id="btnTypographyToggle">Text size and font</button>
+              <button class="dropdown-item" id="btnFullscreenToggle">
+                <span class="icon-expand">Focus mode</span>
+                <span class="icon-compress" style="display:none;">Leave focus mode</span>
               </button>
             </div>
           </div>
 
-          <!-- Shortcuts & About Button -->
-          <button id="btnShortcutsToggle" class="btn-icon-only" title="About Marko, Updates, & Shortcuts (F1)">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+          <button id="btnShortcutsToggle" class="btn-icon-only" title="Help and updates (F1)" aria-label="Help">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7"></path><line x1="12" y1="17" x2="12" y2="17.01"></line></svg>
           </button>
 
-          <!-- PWA Install Button (hidden until prompt available) -->
-          <button id="btnPwaInstall" class="btn-action" style="display: none;" title="Install Desktop App">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-            <span>Install App</span>
-          </button>
+          <button id="btnPwaInstall" class="btn-action btn-text" style="display: none;" title="Install Marko">Install</button>
 
-          <!-- Mobile More Options Button -->
-          <button id="btnMobileMore" class="btn-icon-only mobile-only-btn" title="More Actions & Tools" aria-label="More Actions">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1.5"></circle><circle cx="6" cy="12" r="1.5"></circle><circle cx="18" cy="12" r="1.5"></circle></svg>
+          <button id="btnNavManual" class="visually-hidden" tabindex="-1" aria-hidden="true">Manual</button>
+
+          <button id="btnMobileMore" class="btn-icon-only mobile-only-btn" title="More" aria-label="More">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="12" cy="19" r="1.6"></circle></svg>
           </button>
         </div>
       </header>
 
-      <!-- ================= Default App Notification Banner ================= -->
       <div id="defaultAppBanner" class="default-app-banner" style="display: none;">
         <div class="banner-inner">
-          <div class="banner-text">
-            <span class="banner-badge-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-            </span>
-            <span><strong>Marko</strong> is not currently your default Markdown viewer. Set it as default to open <code>.md</code> files automatically?</span>
-          </div>
+          <p class="banner-text">Open files with Marko when you double-click them?</p>
           <div class="banner-actions">
-            <button id="btnSetAsDefault" class="btn-banner-primary">Set as Default</button>
-            <button id="btnDismissDefaultBanner" class="btn-banner-secondary" title="Dismiss for now">Later</button>
-            <button id="btnNeverAskDefault" class="btn-banner-link" title="Never ask again">Don't Ask Again</button>
+            <button id="btnSetAsDefault" class="btn-banner-primary">Choose default app</button>
+            <button id="btnDismissDefaultBanner" class="btn-banner-secondary">Not now</button>
+            <button id="btnNeverAskDefault" class="btn-banner-link">Don't ask again</button>
           </div>
         </div>
       </div>
 
-      <!-- ================= Workspace Area ================= -->
       <main class="app-workspace">
-        <!-- Backdrop overlay for mobile drawer -->
         <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
 
-        <!-- Sidebar: Navigation & Document Outline -->
-        <aside id="appSidebar" class="app-sidebar is-collapsed">
-          <!-- Mobile Drawer Header -->
+        <aside id="appSidebar" class="app-sidebar is-collapsed" aria-label="Side panel">
           <div class="sidebar-mobile-header">
-            <div class="sidebar-mobile-title">
-              <img src="/icon-48.png" width="22" height="22" alt="Marko" style="border-radius: 6px;" />
-              <span>Marko Navigation</span>
-            </div>
-            <button id="btnSidebarCloseMobile" class="btn-icon-only" title="Close menu" aria-label="Close menu">
+            <span class="sidebar-mobile-title">Marko</span>
+            <button id="btnSidebarCloseMobile" class="btn-icon-only" aria-label="Close">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
             </button>
           </div>
 
-          <!-- Quick Navigation Actions Bar in Sidebar -->
-          <div class="sidebar-quick-nav">
-            <button id="sidebarBtnHome" class="sidebar-nav-item is-active" title="Go to Homepage & Library">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-              <span>Home</span>
-            </button>
-            <button id="sidebarBtnOpen" class="sidebar-nav-item" title="Open Local Markdown File">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
-              <span>Open</span>
-            </button>
-            <button id="sidebarBtnManual" class="sidebar-nav-item" title="Open Marko User Manual">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-              <span>Manual</span>
-            </button>
-          </div>
+          <nav class="sidebar-quick-nav">
+            <button id="sidebarBtnHome" class="sidebar-nav-item is-active">Home</button>
+            <button id="sidebarBtnOpen" class="sidebar-nav-item">Open a file</button>
+            <button id="sidebarBtnManual" class="sidebar-nav-item">Guide</button>
+          </nav>
 
-          <!-- Smooth Scrollable Sidebar Body (Fixes All Scrolling Glitches) -->
           <div class="sidebar-scroll-body" id="sidebarScrollBody">
-            <!-- Table of Contents Section -->
-            <div class="sidebar-section" id="sidebarSectionTOC">
+            <section class="sidebar-section" id="sidebarSectionTOC">
               <button class="sidebar-header-toggle" id="btnToggleTOC" aria-expanded="true">
-                <span class="sidebar-header-title">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
-                  <span>Table of Contents</span>
-                </span>
+                <span class="sidebar-header-title">Contents</span>
                 <svg class="chevron-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
               </button>
-              <div class="sidebar-content-scroll" id="outlineContainer">
-                <!-- Dynamically populated outline -->
-              </div>
-            </div>
+              <div class="sidebar-content-scroll" id="outlineContainer"></div>
+            </section>
 
-            <!-- Favorite Files Section -->
-            <div class="sidebar-section" id="sidebarSectionFavorites">
+            <section class="sidebar-section" id="sidebarSectionFavorites">
               <button class="sidebar-header-toggle" id="btnToggleFavorites" aria-expanded="true">
-                <span class="sidebar-header-title">
-                  <span>⭐ Favorites</span>
-                  <span class="sidebar-badge" id="sidebarFavBadge">0</span>
-                </span>
+                <span class="sidebar-header-title">Starred <span class="sidebar-badge" id="sidebarFavBadge">0</span></span>
                 <svg class="chevron-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
               </button>
-              <div class="sidebar-content-scroll" id="sidebarFavoritesContainer">
-                <!-- Dynamically populated favorites -->
-              </div>
-            </div>
+              <div class="sidebar-content-scroll" id="sidebarFavoritesContainer"></div>
+            </section>
 
-            <!-- Recent Documents Section -->
-            <div class="sidebar-section" id="sidebarSectionRecents">
+            <section class="sidebar-section" id="sidebarSectionRecents">
               <button class="sidebar-header-toggle" id="btnToggleRecents" aria-expanded="true">
-                <span class="sidebar-header-title">
-                  <span>🕒 Recent Documents</span>
-                  <span class="sidebar-badge" id="sidebarRecentsBadge">0</span>
-                </span>
+                <span class="sidebar-header-title">Recent <span class="sidebar-badge" id="sidebarRecentsBadge">0</span></span>
                 <svg class="chevron-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
               </button>
-              <div class="sidebar-content-scroll" id="recentFilesContainer">
-                <!-- Dynamically populated recents -->
-              </div>
-            </div>
+              <div class="sidebar-content-scroll" id="recentFilesContainer"></div>
+            </section>
 
-            <!-- Most Opened Section -->
-            <div class="sidebar-section" id="sidebarSectionMostOpened">
+            <section class="sidebar-section" id="sidebarSectionMostOpened">
               <button class="sidebar-header-toggle" id="btnToggleMostOpened" aria-expanded="true">
-                <span class="sidebar-header-title">
-                  <span>🔥 Most Opened</span>
-                  <span class="sidebar-badge" id="sidebarMostOpenedBadge">0</span>
-                </span>
+                <span class="sidebar-header-title">Opened most <span class="sidebar-badge" id="sidebarMostOpenedBadge">0</span></span>
                 <svg class="chevron-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
               </button>
-              <div class="sidebar-content-scroll" id="sidebarMostOpenedContainer">
-                <!-- Dynamically populated most opened -->
-              </div>
-            </div>
+              <div class="sidebar-content-scroll" id="sidebarMostOpenedContainer"></div>
+            </section>
           </div>
 
-          <!-- Document Stats Footer -->
-          <div class="sidebar-footer" id="sidebarFooter">
-            <div class="stats-grid">
-              <div class="stat-chip">
-                <span class="stat-value" id="statWords">0</span>
-                <span class="stat-label">Words</span>
-              </div>
-              <div class="stat-chip">
-                <span class="stat-value" id="statReadingTime">1m</span>
-                <span class="stat-label">Read Time</span>
-              </div>
-              <div class="stat-chip">
-                <span class="stat-value" id="statCharacters">0</span>
-                <span class="stat-label">Characters</span>
-              </div>
-              <div class="stat-chip">
-                <span class="stat-value" id="statLines">0</span>
-                <span class="stat-label">Lines</span>
-              </div>
-            </div>
-          </div>
+          <footer class="sidebar-footer" id="sidebarFooter">
+            <dl class="stats-grid">
+              <div class="stat-chip"><dt class="stat-label">Words</dt><dd class="stat-value" id="statWords">0</dd></div>
+              <div class="stat-chip"><dt class="stat-label">Reading</dt><dd class="stat-value" id="statReadingTime">1m</dd></div>
+              <div class="stat-chip"><dt class="stat-label">Characters</dt><dd class="stat-value" id="statCharacters">0</dd></div>
+              <div class="stat-chip"><dt class="stat-label">Lines</dt><dd class="stat-value" id="statLines">0</dd></div>
+            </dl>
+          </footer>
         </aside>
 
-        <!-- Document Panel -->
         <section class="document-panel">
-          <!-- Slide-down Search Bar -->
           <div id="searchBarContainer" class="search-bar-container">
             <div class="search-input-wrapper">
-              <svg class="search-icon-inline" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-              <input type="text" id="searchInput" class="search-input" placeholder="Search in document..." />
+              <input type="search" id="searchInput" class="search-input" placeholder="Find in document" aria-label="Find in document" />
             </div>
             <span id="searchMatchCount" class="search-meta">0 of 0</span>
-            <button id="btnSearchPrev" class="btn-icon-only" title="Previous match (Shift+Enter)">
+            <button id="btnSearchPrev" class="btn-icon-only" title="Previous (Shift+Enter)" aria-label="Previous match">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"></polyline></svg>
             </button>
-            <button id="btnSearchNext" class="btn-icon-only" title="Next match (Enter)">
+            <button id="btnSearchNext" class="btn-icon-only" title="Next (Enter)" aria-label="Next match">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </button>
-            <button id="btnSearchClose" class="btn-icon-only" title="Close search (Esc)">
+            <button id="btnReplaceToggle" class="btn-action btn-text search-replace-toggle" title="Find and replace (Ctrl+H)" aria-expanded="false">Replace</button>
+            <button id="btnSearchClose" class="btn-icon-only" title="Close (Esc)" aria-label="Close find">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
             </button>
+            <div id="replaceRow" class="replace-row" hidden>
+              <div class="search-input-wrapper">
+                <input type="text" id="replaceInput" class="search-input" placeholder="Replace with" aria-label="Replace with" />
+              </div>
+              <button id="btnReplaceOne" class="btn-action btn-text" title="Replace this match (Enter)">Replace</button>
+              <button id="btnReplaceAll" class="btn-action btn-text" title="Replace every match">Replace all</button>
+            </div>
           </div>
 
-          <!-- Panes Wrapper (Homepage, Viewer Container & Editor Container) -->
           <div class="panes-wrapper">
-            <!-- Dedicated Redesigned Homepage View -->
-            <div id="homepageContainer" class="homepage-container">
-              <!-- Dynamically populated by HomepageView -->
-            </div>
+            <div id="homepageContainer" class="homepage-container"></div>
 
-            <!-- Editor Container (Shown in Edit / Split Mode) -->
             <div id="editorContainer" class="editor-container">
-              <div class="editor-toolbar">
-                <button class="toolbar-btn" id="tbHeading" title="Heading 2 (##)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="4 7 4 4 20 4 20 7"></polyline><line x1="12" y1="4" x2="12" y2="20"></line></svg></button>
-                <button class="toolbar-btn" id="tbBold" title="Bold (**)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"></path><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"></path></svg></button>
-                <button class="toolbar-btn" id="tbItalic" title="Italic (*)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="4" x2="10" y2="4"></line><line x1="14" y1="20" x2="5" y2="20"></line><line x1="15" y1="4" x2="9" y2="20"></line></svg></button>
-                <button class="toolbar-btn" id="tbStrikethrough" title="Strikethrough (~~)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M16 4H9a3 3 0 0 0-2.83 4"></path><path d="M14 12a4 4 0 0 1 0 8H6"></path><line x1="4" y1="12" x2="20" y2="12"></line></svg></button>
-                <div class="toolbar-divider"></div>
-                <button class="toolbar-btn" id="tbBulletList" title="Bullet List (- )"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg></button>
-                <button class="toolbar-btn" id="tbOrderedList" title="Numbered List (1. )"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="10" y1="6" x2="21" y2="6"></line><line x1="10" y1="12" x2="21" y2="12"></line><line x1="10" y1="18" x2="21" y2="18"></line><path d="M4 6h1v4"></path><path d="M4 10h2"></path><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"></path></svg></button>
-                <button class="toolbar-btn" id="tbTaskList" title="Task Checklist (- [ ])"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg></button>
-                <button class="toolbar-btn" id="tbQuote" title="Blockquote (>)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></button>
-                <div class="toolbar-divider"></div>
-                <button class="toolbar-btn" id="tbCodeInline" title="Inline Code (`)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg></button>
-                <button class="toolbar-btn" id="tbCodeBlock" title="Code Block (```)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><polyline points="8 10 12 14 8 18"></polyline><line x1="13" y1="18" x2="16" y2="18"></line></svg></button>
-                <button class="toolbar-btn" id="tbTable" title="Insert Table"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="12" y1="3" x2="12" y2="21"></line></svg></button>
-                <button class="toolbar-btn" id="tbLink" title="Link [text](url)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></button>
-                <button class="toolbar-btn" id="tbImage" title="Image ![alt](url)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg></button>
-                <div class="toolbar-divider"></div>
-                <button class="toolbar-btn" id="tbMath" title="Insert KaTeX Math Formula ($$)"><span style="font-size:12px; font-weight:700;">∑x</span></button>
-                <button class="toolbar-btn" id="tbMermaid" title="Insert Mermaid Diagram"><span style="font-size:11px; font-weight:700; color:var(--accent-hover);">Merm</span></button>
-                <button class="toolbar-btn" id="tbHr" title="Horizontal Rule (---)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line></svg></button>
+              <div class="editor-toolbar" role="toolbar" aria-label="Formatting">
+                <button class="toolbar-btn" id="tbHeading1" title="Heading 1 (title)">H1</button>
+                <button class="toolbar-btn" id="tbHeading" title="Heading 2 (section)">H2</button>
+                <button class="toolbar-btn" id="tbHeading3" title="Heading 3 (sub-section)">H3</button>
+                <span class="toolbar-divider"></span>
+                <button class="toolbar-btn" id="tbBold" title="Bold"><b>B</b></button>
+                <button class="toolbar-btn" id="tbItalic" title="Italic"><i>I</i></button>
+                <button class="toolbar-btn" id="tbUnderline" title="Underline (Ctrl+U)"><u>U</u></button>
+                <button class="toolbar-btn" id="tbStrikethrough" title="Strikethrough"><s>S</s></button>
+                <button class="toolbar-btn" id="tbHighlight" title="Highlight"><mark class="toolbar-mark">A</mark></button>
+                <span class="toolbar-divider"></span>
+                <button class="toolbar-btn" id="tbBulletList" title="Bulleted list"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="9" y1="6" x2="20" y2="6"></line><line x1="9" y1="12" x2="20" y2="12"></line><line x1="9" y1="18" x2="20" y2="18"></line><circle cx="4.5" cy="6" r="1" fill="currentColor"></circle><circle cx="4.5" cy="12" r="1" fill="currentColor"></circle><circle cx="4.5" cy="18" r="1" fill="currentColor"></circle></svg></button>
+                <button class="toolbar-btn" id="tbOrderedList" title="Numbered list"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="10" y1="6" x2="20" y2="6"></line><line x1="10" y1="12" x2="20" y2="12"></line><line x1="10" y1="18" x2="20" y2="18"></line><path d="M4 6h1v4"></path><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"></path></svg></button>
+                <button class="toolbar-btn" id="tbTaskList" title="Checklist"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="7" height="7" rx="1"></rect><polyline points="4.5 7.5 6 9 8.5 6"></polyline><line x1="13" y1="7.5" x2="21" y2="7.5"></line><rect x="3" y="14" width="7" height="7" rx="1"></rect><line x1="13" y1="17.5" x2="21" y2="17.5"></line></svg></button>
+                <button class="toolbar-btn" id="tbQuote" title="Quote"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h4v4c0 3-1.5 5-4 6l-.7-1.2C7.7 15 8.4 13.7 8.5 12H7zm8 0h4v4c0 3-1.5 5-4 6l-.7-1.2c1.4-.8 2.1-2.1 2.2-3.8H15z"></path></svg></button>
+                <span class="toolbar-divider"></span>
+                <button class="toolbar-btn" id="tbCodeInline" title="Inline code"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg></button>
+                <button class="toolbar-btn" id="tbCodeBlock" title="Code block">{ }</button>
+                <button class="toolbar-btn" id="tbTable" title="Table"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="1"></rect><line x1="3" y1="10" x2="21" y2="10"></line><line x1="10" y1="4" x2="10" y2="20"></line></svg></button>
+                <button class="toolbar-btn" id="tbLink" title="Link"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"></path></svg></button>
+                <button class="toolbar-btn" id="tbImage" title="Image"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="1"></rect><circle cx="9" cy="10" r="1.5"></circle><polyline points="21 16 16 11 6 20"></polyline></svg></button>
+                <span class="toolbar-divider"></span>
+                <button class="toolbar-btn" id="tbMath" title="Math formula">∑</button>
+                <button class="toolbar-btn" id="tbMermaid" title="Diagram"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="16" width="7" height="5" rx="1"></rect><path d="M6.5 8v5.5h11V16"></path></svg></button>
+                <button class="toolbar-btn" id="tbHr" title="Divider">—</button>
               </div>
-
               <div class="editor-textarea-wrapper">
-                <textarea
-                  id="editorTextarea"
-                  class="editor-textarea"
-                  placeholder="Type or paste your Markdown here..."
-                  spellcheck="true"
-                ></textarea>
+                <textarea id="editorTextarea" class="editor-textarea" placeholder="Start writing" spellcheck="true" aria-label="Document text"></textarea>
               </div>
             </div>
 
-            <!-- Viewer Container (Default Reading Experience) -->
             <div id="viewerContainer" class="viewer-container">
-              <article id="viewerProse" class="viewer-prose">
-                <!-- Rendered Markdown goes here -->
-              </article>
+              <article id="viewerProse" class="viewer-prose"></article>
             </div>
+
+            <div id="sheetContainer" class="format-pane sheet-pane" aria-label="Spreadsheet"></div>
+            <div id="pdfContainer" class="format-pane pdf-pane" aria-label="PDF"></div>
+            <div id="imageContainer" class="format-pane image-pane" aria-label="Image"></div>
           </div>
         </section>
       </main>
 
-      <!-- ================= Template Chooser Modal ================= -->
+      <!-- New document -->
       <div id="newFileModal" class="modal-overlay">
-        <div class="modal-box">
+        <div class="modal-box" role="dialog" aria-labelledby="newFileTitle">
           <div class="modal-header">
-            <h3 class="modal-title">Create New Markdown Document</h3>
-            <button id="btnCloseNewModal" class="btn-icon-only">
+            <h3 class="modal-title" id="newFileTitle">New document</h3>
+            <button id="btnCloseNewModal" class="btn-icon-only" aria-label="Close">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
             </button>
           </div>
           <div class="modal-body">
-            <div class="template-cards-grid">
-              <div class="template-card" data-template="blank">
-                <div class="template-icon">📄</div>
-                <div class="template-title">Blank Document</div>
-                <div class="template-desc">Start fresh with a clean untitled markdown page.</div>
-              </div>
-              <div class="template-card" data-template="welcome">
-                <div class="template-icon">🚀</div>
-                <div class="template-title">Feature Guide & README</div>
-                <div class="template-desc">Comprehensive showcase of tables, alerts, math, & diagrams.</div>
-              </div>
-              <div class="template-card" data-template="techDoc">
-                <div class="template-icon">🏗️</div>
-                <div class="template-title">Technical Specification</div>
-                <div class="template-desc">Architecture layout with Mermaid diagrams and code sections.</div>
-              </div>
-              <div class="template-card" data-template="meetingNotes">
-                <div class="template-icon">📝</div>
-                <div class="template-title">Meeting Notes & Roadmap</div>
-                <div class="template-desc">Action checklists, sprint goals, and structured agenda.</div>
-              </div>
+            <div class="template-list">
+              <button class="template-card" data-template="blank">
+                <span class="template-title">Blank page</span>
+                <span class="template-desc">An empty Markdown document.</span>
+              </button>
+              <button class="template-card" data-template="meetingNotes">
+                <span class="template-title">Meeting notes</span>
+                <span class="template-desc">Agenda, decisions and a checklist of follow-ups.</span>
+              </button>
+              <button class="template-card" data-template="techDoc">
+                <span class="template-title">Technical spec</span>
+                <span class="template-desc">Sections for goals, design, diagrams and open questions.</span>
+              </button>
+              <button class="template-card" data-template="welcome">
+                <span class="template-title">Markdown cheat sheet</span>
+                <span class="template-desc">Every formatting option Marko understands, with examples.</span>
+              </button>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- ================= About, Updates & Shortcuts Hub Modal ================= -->
+      <!-- Help, settings and updates -->
       <div id="shortcutsModal" class="modal-overlay">
-        <div class="modal-box modal-box-large">
+        <div class="modal-box modal-box-large" role="dialog" aria-labelledby="hubTitle">
           <div class="modal-header">
             <div class="modal-header-branding">
-              <img src="/icon-48.png" width="28" height="28" alt="Marko" style="border-radius: 7px; box-shadow: 0 2px 8px rgba(0,0,0,0.3);" />
+              <img src="./icon-48.png" width="28" height="28" alt="" />
               <div>
-                <div class="modal-header-title-row">
-                  <h3 class="modal-title">Marko</h3>
-                  <span class="badge-version" id="modalVersionBadge">v1.4.0</span>
-                  <span class="badge-channel">Stable</span>
-                </div>
-                <div class="modal-subtitle">Universal Markdown (.md) Viewer & Editor</div>
+                <h3 class="modal-title" id="hubTitle">Marko <span class="badge-version" id="modalVersionBadge"></span></h3>
               </div>
             </div>
-            <button id="btnCloseShortcutsModal" class="btn-icon-only" aria-label="Close modal">
+            <button id="btnCloseShortcutsModal" class="btn-icon-only" aria-label="Close">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
             </button>
           </div>
 
-          <!-- Modal Navigation Tabs -->
           <div class="modal-tab-nav" role="tablist">
-            <button class="modal-tab-btn is-active" data-tab="updates">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path></svg>
-              <span>Updates & What's New</span>
-            </button>
-            <button class="modal-tab-btn" data-tab="about">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-              <span>About Marko</span>
-            </button>
-            <button class="modal-tab-btn" data-tab="typography">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"></polyline><line x1="9" y1="20" x2="15" y2="20"></line><line x1="12" y1="4" x2="12" y2="20"></line></svg>
-              <span>Appearance & Reading</span>
-            </button>
-            <button class="modal-tab-btn" data-tab="shortcuts">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2" ry="2"></rect><line x1="6" y1="8" x2="6" y2="8"></line><line x1="10" y1="8" x2="10" y2="8"></line><line x1="14" y1="8" x2="14" y2="8"></line><line x1="18" y1="8" x2="18" y2="8"></line><line x1="6" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="18" y2="12"></line><line x1="9" y1="16" x2="15" y2="16"></line></svg>
-              <span>Shortcuts & Help</span>
-            </button>
+            <button class="modal-tab-btn is-active" data-tab="updates">What's new</button>
+            <button class="modal-tab-btn" data-tab="typography">Reading</button>
+            <button class="modal-tab-btn" data-tab="shortcuts">Shortcuts</button>
+            <button class="modal-tab-btn" data-tab="about">About</button>
           </div>
 
           <div class="modal-body tab-scrollable-body">
-            <!-- TAB 1: Updates & What's New -->
             <div class="modal-tab-pane is-active" id="tabUpdates">
-              <!-- Live Update Checker Card -->
               <div class="update-checker-card">
-                <div class="update-checker-info">
-                  <div class="update-version-status">
-                    <span class="status-pulse-dot"></span>
-                    <strong id="updateStatusText">You are running Marko v1.4.0</strong>
-                  </div>
-                  <div class="update-channel-subtext">Stable Release Channel • GitHub CDN</div>
-                </div>
-                <button id="btnCheckForUpdates" class="btn-action btn-primary">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="spin-icon"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
-                  <span>Check for Updates</span>
+                <p id="updateStatusText">You're running Marko</p>
+                <button id="btnCheckForUpdates" class="btn-action">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="spin-icon"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.5 15a9 9 0 1 1-2.1-9.4L23 10"></path></svg>
+                  <span>Check for updates</span>
                 </button>
               </div>
-
-              <!-- Dynamic Update Check Feedback Area -->
               <div id="updateCheckResult" class="update-check-result" style="display: none;"></div>
-
-              <!-- Changelog Timeline -->
-              <div class="changelog-section">
-                <h4 class="changelog-heading">Release History & What's New</h4>
-                <div id="changelogTimelineContainer" class="changelog-timeline">
-                  <!-- Populated dynamically from version-info.js -->
-                </div>
-              </div>
+              <div id="changelogTimelineContainer" class="changelog-timeline"></div>
             </div>
 
-            <!-- TAB 2: About Marko -->
-            <div class="modal-tab-pane" id="tabAbout" style="display: none;">
-              <div class="about-hero-box">
-                <img src="/icon-192.png" width="64" height="64" alt="Marko Logo" class="about-hero-icon" />
-                <div class="about-hero-text">
-                  <h4>Marko — Markdown (.md) Viewer & Editor</h4>
-                  <p>A fast, modern, distraction-free Markdown Viewer and Editor designed for writers, researchers, developers, and students. Runs natively across Windows, macOS, Linux, and Mobile.</p>
-                </div>
-              </div>
-
-              <div class="about-downloads-row">
-                <a href="https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/latest" target="_blank" rel="noopener" class="download-spec-card">
-                  <div class="download-icon">💻</div>
-                  <div class="download-details">
-                    <strong>Windows Setup (.exe)</strong>
-                    <span>v1.4.0 Official Installer</span>
-                  </div>
-                  <span class="download-arrow">↓</span>
-                </a>
-                <a href="https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/latest" target="_blank" rel="noopener" class="download-spec-card">
-                  <div class="download-icon">📱</div>
-                  <div class="download-details">
-                    <strong>Android Mobile (.apk)</strong>
-                    <span>v1.4.0 Touch-Optimized</span>
-                  </div>
-                  <span class="download-arrow">↓</span>
-                </a>
-              </div>
-
-              <!-- Default App Section -->
-              <div id="defaultAppSection" class="default-app-card">
-                <div>
-                  <strong style="color: var(--text-primary); display: block;">Windows File Association</strong>
-                  <span style="font-size: 12px; color: var(--text-secondary);">Set Marko as the default app to double-click any .md or .markdown file.</span>
-                </div>
-                <button id="btnModalSetDefault" class="btn-action btn-primary" style="white-space: nowrap; font-size: 12.5px;">
-                  Set as Default
-                </button>
-              </div>
-
-              <!-- Tech Stack Badges -->
-              <div class="tech-specs-section">
-                <h5>Architecture & Runtimes</h5>
-                <div class="tech-specs-grid" id="techSpecsGrid">
-                  <!-- Dynamically populated from version-info.js -->
-                </div>
-              </div>
-
-              <!-- Author & Links -->
-              <div class="about-footer-info">
-                <div>
-                  <span>Developed with ❤️ by <strong><a href="https://github.com/UXxArunjay" target="_blank" rel="noopener">Arunjay Patel</a></strong></span>
-                  <span class="bullet-divider">•</span>
-                  <span>License: <strong>MIT</strong></span>
-                </div>
-                <div class="about-links-group">
-                  <a href="https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor" target="_blank" rel="noopener">GitHub Repository</a>
-                  <a href="https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases" target="_blank" rel="noopener">All Releases</a>
-                  <a href="https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/issues" target="_blank" rel="noopener">Report Issue</a>
-                </div>
-              </div>
-            </div>
-
-            <!-- TAB 3: Typography & Reading -->
             <div class="modal-tab-pane" id="tabTypography" style="display: none;">
               <div class="settings-group">
-                <label class="settings-label">Reading Font Family</label>
+                <span class="settings-label">Font</span>
                 <div class="segmented-choice-row" id="fontFamilyChoices">
-                  <button class="choice-btn is-active" data-font="sans">Modern Sans (Inter)</button>
-                  <button class="choice-btn" data-font="serif" style="font-family: Georgia, serif;">Literary Serif</button>
-                  <button class="choice-btn" data-font="mono" style="font-family: var(--font-mono);">Code Mono</button>
+                  <button class="choice-btn" data-font="serif">Book</button>
+                  <button class="choice-btn" data-font="sans">Clean</button>
+                  <button class="choice-btn" data-font="mono">Typewriter</button>
                 </div>
               </div>
-
               <div class="settings-group">
-                <label class="settings-label">Reading Font Size</label>
+                <span class="settings-label">Text size</span>
                 <div class="segmented-choice-row" id="fontSizeChoices">
-                  <button class="choice-btn" data-size="14">Compact (14px)</button>
-                  <button class="choice-btn is-active" data-size="16">Standard (16px)</button>
-                  <button class="choice-btn" data-size="18">Comfortable (18px)</button>
-                  <button class="choice-btn" data-size="20">Large (20px)</button>
+                  <button class="choice-btn" data-size="14">Small</button>
+                  <button class="choice-btn" data-size="16">Medium</button>
+                  <button class="choice-btn" data-size="18">Large</button>
+                  <button class="choice-btn" data-size="20">Extra large</button>
                 </div>
               </div>
-
               <div class="settings-group">
-                <label class="settings-label">Reading Column Width</label>
+                <span class="settings-label">Line width</span>
                 <div class="segmented-choice-row" id="readingWidthChoices">
-                  <button class="choice-btn" data-width="680">Narrow (680px)</button>
-                  <button class="choice-btn is-active" data-width="860">Balanced (860px)</button>
-                  <button class="choice-btn" data-width="1080">Wide (1080px)</button>
-                  <button class="choice-btn" data-width="100%">Full Width</button>
+                  <button class="choice-btn" data-width="680">Narrow</button>
+                  <button class="choice-btn" data-width="860">Normal</button>
+                  <button class="choice-btn" data-width="1080">Wide</button>
+                  <button class="choice-btn" data-width="100%">Full</button>
                 </div>
               </div>
-
               <div class="settings-group">
-                <label class="settings-label">Zen Fullscreen Mode</label>
-                <div class="settings-toggle-row">
-                  <div>
-                    <strong style="color: var(--text-primary); display:block;">Single-Tap Zen Fullscreen</strong>
-                    <div style="font-size: 12px; color: var(--text-secondary);">Tap anywhere on reading view to toggle distraction-free full screen mode.</div>
-                  </div>
-                  <label class="switch">
-                    <input type="checkbox" id="chkSingleTapFullscreen" checked />
+                <label class="settings-toggle-row">
+                  <span>
+                    <strong>Tap to enter focus mode</strong>
+                    <small>Tap the page while reading to hide everything else.</small>
+                  </span>
+                  <span class="switch">
+                    <input type="checkbox" id="chkSingleTapFullscreen" />
                     <span class="slider round"></span>
-                  </label>
-                </div>
+                  </span>
+                </label>
               </div>
             </div>
 
-            <!-- TAB 4: Shortcuts & Gestures -->
             <div class="modal-tab-pane" id="tabShortcuts" style="display: none;">
-              <table class="markdown-table" style="margin-bottom: 16px;">
-                <thead>
-                  <tr><th>Shortcut</th><th>Action</th></tr>
-                </thead>
+              <table class="shortcut-table">
                 <tbody>
-                  <tr><td><code>Single Tap (Screen)</code></td><td><strong>Toggle Zen Fullscreen Mode</strong> (Distraction-free reading)</td></tr>
-                  <tr><td><code>F11</code> / <code>Ctrl + Shift + F</code></td><td>Toggle Fullscreen Mode</td></tr>
-                  <tr><td><code>Esc</code></td><td>Exit Zen Fullscreen / Close Modals & Search</td></tr>
-                  <tr><td><code>Ctrl / Cmd + O</code></td><td>Open .md File from disk</td></tr>
-                  <tr><td><code>Ctrl / Cmd + S</code></td><td>Save Document to disk</td></tr>
-                  <tr><td><code>Ctrl / Cmd + N</code></td><td>Create New Document (Template Chooser)</td></tr>
-                  <tr><td><code>Ctrl / Cmd + E</code></td><td>Toggle View Mode ↔ Edit Mode</td></tr>
-                  <tr><td><code>Ctrl / Cmd + F</code></td><td>Find / Search in document</td></tr>
-                  <tr><td><code>Ctrl / Cmd + B</code></td><td>Toggle Table of Contents sidebar</td></tr>
-                  <tr><td><code>Ctrl / Cmd + J</code></td><td>Toggle Claude AI Assistant Panel</td></tr>
-                  <tr><td><code>Ctrl / Cmd + P</code></td><td>Export to PDF (Print)</td></tr>
-                  <tr><td><code>F1</code></td><td>Open About Marko & Shortcuts Hub</td></tr>
-                  <tr><td><code>Tab / Shift+Tab</code></td><td>Indent / Outdent in Editor</td></tr>
+                  <tr><td><kbd>Ctrl</kbd> <kbd>O</kbd></td><td>Open a file</td></tr>
+                  <tr><td><kbd>Ctrl</kbd> <kbd>S</kbd></td><td>Save</td></tr>
+                  <tr><td><kbd>Ctrl</kbd> <kbd>N</kbd></td><td>New document</td></tr>
+                  <tr><td><kbd>Ctrl</kbd> <kbd>E</kbd></td><td>Switch between reading and editing</td></tr>
+                  <tr><td><kbd>Ctrl</kbd> <kbd>F</kbd></td><td>Find in document</td></tr>
+                  <tr><td><kbd>Ctrl</kbd> <kbd>B</kbd></td><td>Show or hide the side panel</td></tr>
+                  <tr><td><kbd>Ctrl</kbd> <kbd>J</kbd></td><td>Assistant</td></tr>
+                  <tr><td><kbd>Ctrl</kbd> <kbd>P</kbd></td><td>Print or save as PDF</td></tr>
+                  <tr><td><kbd>F11</kbd></td><td>Focus mode</td></tr>
+                  <tr><td><kbd>Esc</kbd></td><td>Close panels and leave focus mode</td></tr>
+                  <tr><td><kbd>Tab</kbd> / <kbd>Shift</kbd> <kbd>Tab</kbd></td><td>Indent or outdent lines while editing</td></tr>
+                  <tr><td>Spreadsheet: double-click, <kbd>Enter</kbd>, <kbd>Tab</kbd></td><td>Edit a cell, move down, move right</td></tr>
                 </tbody>
               </table>
+              <p class="help-note">On a phone: swipe from the left edge for the side panel, pinch to change text size.</p>
+              <button id="btnModalOpenManual" class="btn-action">Open the guide</button>
+            </div>
 
-              <div style="background: var(--bg-tertiary); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); font-size: 13px;">
-                <strong>📱 Touch Gestures & Mobile:</strong><br />
-                • <strong>Edge Swipe Right:</strong> Open Table of Contents & Navigation sidebar<br />
-                • <strong>Swipe Left:</strong> Close Table of Contents sidebar<br />
-                • <strong>Two-Finger Pinch:</strong> Zoom in / out to smoothly scale font size<br />
-                • <strong>Double Tap:</strong> Quick toggle Zen Fullscreen Mode<br />
-                • <strong>Swipe Down:</strong> Dismiss Action Sheet & Modals<br />
-                • <strong>Single Tap:</strong> Toggle Zen Fullscreen Mode (when enabled)
+            <div class="modal-tab-pane" id="tabAbout" style="display: none;">
+              <p class="about-lede">Marko opens Markdown, Word, Excel and CSV, PDF, text and code files, and images. It is free and open source.</p>
+              <div id="defaultAppSection" class="default-app-card">
+                <span>Open files with Marko when you double-click them on Windows.</span>
+                <button id="btnModalSetDefault" class="btn-action">Choose default app</button>
               </div>
-
-              <div style="margin-top: 14px;">
-                <button id="btnModalOpenManual" class="btn-action btn-primary" style="width: 100%; justify-content: center; padding: 9px 16px; font-size: 13px;">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-                  <span>Open Official User Manual (USER_MANUAL.md)</span>
-                </button>
-              </div>
+              <ul class="about-links">
+                <li><a href="https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/latest" target="_blank" rel="noopener">Download for Windows and Android</a></li>
+                <li><a href="https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor" target="_blank" rel="noopener">Source code on GitHub</a></li>
+                <li><a href="https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/issues" target="_blank" rel="noopener">Report a problem</a></li>
+              </ul>
+              <p class="about-credit">Made by <a href="https://github.com/UXxArunjay" target="_blank" rel="noopener">Arunjay Patel</a>. MIT license.</p>
+              <div id="techSpecsGrid" hidden></div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- ================= Drag & Drop File Overlay ================= -->
       <div id="dropzoneOverlay" class="dropzone-overlay">
         <div class="dropzone-content">
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-bottom: 12px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-          <p>Drop your .md file here to open</p>
+          <p>Drop to open</p>
         </div>
       </div>
 
-      <!-- ================= Mobile Bottom Navigation Bar ================= -->
-      <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="Mobile Navigation">
-        <button id="mNavView" class="mobile-nav-btn is-active" data-mode="view" aria-label="Reading View">
-          <div class="m-nav-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-          </div>
-          <span class="m-nav-label">View</span>
+      <!-- Phone navigation -->
+      <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="Main">
+        <button id="mNavView" class="mobile-nav-btn is-active" data-mode="view">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h6a2 2 0 0 1 2 2v13a1.5 1.5 0 0 0-1.5-1.5H4z"></path><path d="M20 5h-6a2 2 0 0 0-2 2v13a1.5 1.5 0 0 1 1.5-1.5H20z"></path></svg>
+          <span class="m-nav-label">Read</span>
         </button>
-        
-        <button id="mNavEdit" class="mobile-nav-btn" data-mode="edit" aria-label="Edit Markdown">
-          <div class="m-nav-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-          </div>
+        <button id="mNavEdit" class="mobile-nav-btn" data-mode="edit">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg>
           <span class="m-nav-label">Edit</span>
         </button>
-        
-        <button id="mNavSave" class="mobile-nav-btn" aria-label="Save Document">
-          <div class="m-nav-icon m-nav-save-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+        <button id="mNavSave" class="mobile-nav-btn">
+          <span class="m-nav-icon m-nav-save-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"></path><path d="M8 3v5h7"></path><rect x="7" y="13" width="10" height="8"></rect></svg>
             <span id="mDirtyDot" class="m-dirty-dot" style="display: none;"></span>
-          </div>
+          </span>
           <span class="m-nav-label">Save</span>
         </button>
-        
-        <button id="mNavClaude" class="mobile-nav-btn m-nav-claude" aria-label="Claude AI Assistant">
-          <div class="m-nav-icon">
-            <svg class="claude-sparkle-mobile" width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" fill="url(#claudeGradMobileNav)" />
-              <defs>
-                <linearGradient id="claudeGradMobileNav" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
-                  <stop stop-color="#d97706" />
-                  <stop offset="0.5" stop-color="#d946ef" />
-                  <stop offset="1" stop-color="#3b82f6" />
-                </linearGradient>
-              </defs>
-            </svg>
-          </div>
-          <span class="m-nav-label">Claude AI</span>
+        <button id="mNavAssistant" class="mobile-nav-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg>
+          <span class="m-nav-label">Assistant</span>
         </button>
-        
-        <button id="mNavMore" class="mobile-nav-btn" aria-label="More Actions & Tools">
-          <div class="m-nav-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1.5"></circle><circle cx="6" cy="12" r="1.5"></circle><circle cx="18" cy="12" r="1.5"></circle></svg>
-          </div>
+        <button id="mNavMore" class="mobile-nav-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="19" cy="12" r="1.7"></circle></svg>
           <span class="m-nav-label">More</span>
         </button>
       </nav>
 
-      <!-- ================= Mobile Actions Bottom Sheet ================= -->
       <div id="mobileActionsSheet" class="mobile-sheet-overlay" style="display: none;">
         <div class="mobile-sheet-backdrop" id="mobileSheetBackdrop"></div>
-        <div class="mobile-sheet-container">
+        <div class="mobile-sheet-container" role="dialog" aria-label="More actions">
           <div class="mobile-sheet-drag-handle"></div>
           <div class="mobile-sheet-header">
-            <div class="mobile-sheet-title-wrap">
-              <span class="mobile-sheet-title">Document Actions & Tools</span>
-              <span class="mobile-sheet-subtitle" id="mSheetDocName">README.md</span>
-            </div>
-            <button id="btnCloseMobileSheet" class="btn-icon-only" aria-label="Close sheet">
+            <span class="mobile-sheet-subtitle" id="mSheetDocName">Home</span>
+            <button id="btnCloseMobileSheet" class="btn-icon-only" aria-label="Close">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
             </button>
           </div>
-          
-          <div class="mobile-sheet-grid">
-            <button class="mobile-sheet-item" id="mSheetHome">
-              <div class="m-sheet-item-icon icon-blue">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-              </div>
-              <span class="m-sheet-item-name">Homepage</span>
-            </button>
-
-            <button class="mobile-sheet-item" id="mSheetManual">
-              <div class="m-sheet-item-icon icon-teal">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-              </div>
-              <span class="m-sheet-item-name">User Manual</span>
-            </button>
-
-            <button class="mobile-sheet-item" id="mSheetFavorite">
-              <div class="m-sheet-item-icon icon-amber">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-              </div>
-              <span class="m-sheet-item-name" id="mSheetFavLabel">Favorite</span>
-            </button>
-
-            <button class="mobile-sheet-item" id="mSheetNew">
-              <div class="m-sheet-item-icon icon-cyan">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-              </div>
-              <span class="m-sheet-item-name">New Doc</span>
-            </button>
-
-            <button class="mobile-sheet-item" id="mSheetOpen">
-              <div class="m-sheet-item-icon icon-blue">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
-              </div>
-              <span class="m-sheet-item-name">Open File</span>
-            </button>
-
-            <button class="mobile-sheet-item" id="mSheetSearch">
-              <div class="m-sheet-item-icon icon-purple">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-              </div>
-              <span class="m-sheet-item-name">Find Text</span>
-            </button>
-
-            <button class="mobile-sheet-item" id="mSheetTOC">
-              <div class="m-sheet-item-icon icon-indigo">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
-              </div>
-              <span class="m-sheet-item-name">Outline</span>
-            </button>
-
-            <button class="mobile-sheet-item" id="mSheetExportPdf">
-              <div class="m-sheet-item-icon icon-red">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
-              </div>
-              <span class="m-sheet-item-name">Export PDF</span>
-            </button>
-
-            <button class="mobile-sheet-item" id="mSheetExportHtml">
-              <div class="m-sheet-item-icon icon-orange">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
-              </div>
-              <span class="m-sheet-item-name">Export HTML</span>
-            </button>
-
-            <button class="mobile-sheet-item" id="mSheetExportMd">
-              <div class="m-sheet-item-icon icon-green">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-              </div>
-              <span class="m-sheet-item-name">Export .md</span>
-            </button>
-
-            <button class="mobile-sheet-item" id="mSheetFullscreen">
-              <div class="m-sheet-item-icon icon-purple">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
-              </div>
-              <span class="m-sheet-item-name">Zen View</span>
-            </button>
-
-            <button class="mobile-sheet-item" id="mSheetTypography">
-              <div class="m-sheet-item-icon icon-indigo">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"></polyline><line x1="9" y1="20" x2="15" y2="20"></line><line x1="12" y1="4" x2="12" y2="20"></line></svg>
-              </div>
-              <span class="m-sheet-item-name">Reading Style</span>
-            </button>
-
-            <button class="mobile-sheet-item" id="mSheetTheme">
-              <div class="m-sheet-item-icon icon-amber">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
-              </div>
-              <span class="m-sheet-item-name" id="mSheetThemeLabel">Theme</span>
-            </button>
-
-            <button class="mobile-sheet-item" id="mSheetAbout">
-              <div class="m-sheet-item-icon icon-teal">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
-              </div>
-              <span class="m-sheet-item-name">About Marko</span>
-            </button>
+          <div class="mobile-sheet-list">
+            <button class="mobile-sheet-item" id="mSheetOpen">Open a file</button>
+            <button class="mobile-sheet-item" id="mSheetNew">New document</button>
+            <button class="mobile-sheet-item" id="mSheetHome">Home</button>
+            <button class="mobile-sheet-item" id="mSheetFavorite"><span id="mSheetFavLabel">Star</span></button>
+            <button class="mobile-sheet-item" id="mSheetSearch">Find in document</button>
+            <button class="mobile-sheet-item" id="mSheetTOC">Contents</button>
+            <hr />
+            <button class="mobile-sheet-item" id="mSheetExportPdf">Print or save as PDF</button>
+            <button class="mobile-sheet-item" id="mSheetExportHtml">Save as web page</button>
+            <button class="mobile-sheet-item" id="mSheetExportMd">Save as Markdown</button>
+            <hr />
+            <button class="mobile-sheet-item" id="mSheetTheme"><span id="mSheetThemeLabel">Appearance</span></button>
+            <button class="mobile-sheet-item" id="mSheetTypography">Text size and font</button>
+            <button class="mobile-sheet-item" id="mSheetFullscreen">Focus mode</button>
+            <button class="mobile-sheet-item" id="mSheetManual">Guide</button>
+            <button class="mobile-sheet-item" id="mSheetAbout">About Marko</button>
           </div>
         </div>
       </div>
 
-      <!-- Toast Alerts Container -->
-      <div id="toastContainer" class="toast-container"></div>
+      <div id="toastContainer" class="toast-container" role="status" aria-live="polite"></div>
     </div>
 
-    <!-- Main Logic Script -->
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

@@ -1,3 +1,9 @@
+import { downloadBlob } from './file-manager.js';
+import { isAndroidNative, nativeSaveFile, nativePrint } from './native-file.js';
+
+const escapeHtml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const safeName = (n) => String(n || 'document').replace(/[\\/:*?"<>|]+/g, '_');
+
 /**
  * Export manager for MD File View
  * Handles PDF printing, standalone HTML generation,
@@ -9,6 +15,9 @@ export class ExportManager {
    * Triggers browser native Print to PDF
    */
   static exportToPdf() {
+    if (isAndroidNative()) {
+      return nativePrint(document.title || 'Marko Document');
+    }
     window.print();
   }
 
@@ -16,14 +25,14 @@ export class ExportManager {
    * Generates a fully standalone, self-contained HTML file with dark/light styling
    */
   static exportToHtml(fileName, renderedHtml) {
-    const title = fileName.replace(/\.[^/.]+$/, '');
+    const title = String(fileName || 'document').replace(/\.[^/.]+$/, '') || 'document';
     const fullHtml = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${title}</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <title>${escapeHtml(title)}</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.css">
   <style>
     :root {
       --bg: #0d1117;
@@ -76,15 +85,10 @@ export class ExportManager {
 </body>
 </html>`;
 
-    const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${title}.html`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    if (isAndroidNative()) {
+      return nativeSaveFile(`${safeName(title)}.html`, fullHtml, 'text/html');
+    }
+    downloadBlob(new Blob([fullHtml], { type: 'text/html;charset=utf-8' }), `${safeName(title)}.html`);
   }
 
   /**
@@ -92,15 +96,10 @@ export class ExportManager {
    */
   static exportMarkdown(fileName, content) {
     const cleanName = fileName.endsWith('.md') ? fileName : `${fileName}.md`;
-    const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = cleanName;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    if (isAndroidNative()) {
+      return nativeSaveFile(safeName(cleanName), content, 'text/markdown');
+    }
+    downloadBlob(new Blob([content], { type: 'text/markdown;charset=utf-8' }), safeName(cleanName));
   }
 
   /**
@@ -108,17 +107,27 @@ export class ExportManager {
    */
   static async copyToClipboard(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (err) {
+        // Permission denied / insecure context (e.g. some WebViews): use legacy fallback
+        console.warn('[Marko] Clipboard API failed, using fallback:', err);
+      }
     }
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.select();
-    const success = document.execCommand('copy');
-    document.body.removeChild(textarea);
-    return success;
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      const success = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      return success;
+    } catch {
+      return false;
+    }
   }
 }

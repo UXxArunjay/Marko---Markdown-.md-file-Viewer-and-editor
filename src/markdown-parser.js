@@ -4,11 +4,13 @@ import katex from 'katex';
 import mermaid from 'mermaid';
 import DOMPurify from 'dompurify';
 
-// Initialize Mermaid with clean modern dark/light aware theme
+// Initialize Mermaid with clean modern dark/light aware theme.
+// securityLevel 'strict' prevents diagrams from injecting scripts / click handlers
+// (Mermaid renders AFTER DOMPurify, so 'loose' was an XSS hole).
 mermaid.initialize({
   startOnLoad: false,
   theme: 'dark',
-  securityLevel: 'loose',
+  securityLevel: 'strict',
   fontFamily: 'Inter, system-ui, sans-serif'
 });
 
@@ -16,13 +18,13 @@ export function updateMermaidTheme(isDark) {
   mermaid.initialize({
     startOnLoad: false,
     theme: isDark ? 'dark' : 'default',
-    securityLevel: 'loose',
+    securityLevel: 'strict',
     fontFamily: 'Inter, system-ui, sans-serif'
   });
 }
 
-function escapeHtml(text) {
-  return text
+export function escapeHtml(text) {
+  return String(text ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -40,6 +42,99 @@ function slugify(text) {
 }
 
 /**
+ * Strip inline markdown (links, images, emphasis, code ticks, html) from heading text
+ * so that rendered heading IDs and outline IDs are always identical.
+ */
+function headingPlainText(raw) {
+  return String(raw || '')
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/<[^>]+>/g, '')
+    .replace(/[*_`~]/g, '')
+    .replace(/\s+#+\s*$/, '')
+    .trim();
+}
+
+/**
+ * Generates unique slugs (GitHub style: "intro", "intro-1", "intro-2")
+ */
+function createSlugger() {
+  const seen = new Map();
+  return (raw) => {
+    const base = slugify(headingPlainText(raw));
+    const count = seen.get(base) || 0;
+    seen.set(base, count + 1);
+    return count === 0 ? base : `${base}-${count}`;
+  };
+}
+
+let activeSlugger = createSlugger();
+
+const MATH_KEY = (i) => `MARKOMATHTOKEN${i}X`;
+
+/**
+ * Replace $$..$$ and $..$ math with placeholders, but never inside code
+ * (fenced blocks or inline `code` spans). Previously `$HOME` in code was
+ * turned into KaTeX and prices like "$5 and $10" became math.
+ */
+function protectMath(markdownText, mathTokens) {
+  const replaceInText = (text) => {
+    const codeStash = [];
+    let t = text.replace(/(`+)([\s\S]*?[^`])\1(?!`)/g, (m) => {
+      codeStash.push(m);
+      return `\u0000CODE${codeStash.length - 1}\u0000`;
+    });
+
+    t = t.replace(/\$\$([\s\S]+?)\$\$/g, (match, formula) => {
+      const key = MATH_KEY(mathTokens.length);
+      mathTokens.push({ key, formula: formula.trim(), displayMode: true });
+      return key;
+    });
+
+    // Inline: opening $ not followed by space, closing $ not preceded by space
+    // and not followed by a digit (pandoc rules) -> "$5 and $10" stays text.
+    t = t.replace(/(^|[^\\$])\$(?=\S)([^$\n]*?[^\s\\])\$(?!\d)/g, (match, prefix, formula) => {
+      const key = MATH_KEY(mathTokens.length);
+      mathTokens.push({ key, formula: formula.trim(), displayMode: false });
+      return `${prefix}${key}`;
+    });
+
+    return t.replace(/\u0000CODE(\d+)\u0000/g, (m, i) => codeStash[Number(i)]);
+  };
+
+  const lines = markdownText.split('\n');
+  const out = [];
+  let buffer = [];
+  let fence = null;
+  const flush = () => {
+    if (buffer.length) {
+      out.push(replaceInText(buffer.join('\n')));
+      buffer = [];
+    }
+  };
+
+  for (const line of lines) {
+    const fenceMatch = line.match(/^\s{0,3}(`{3,}|~{3,})/);
+    if (fence) {
+      out.push(line);
+      if (fenceMatch && fenceMatch[1][0] === fence[0] && fenceMatch[1].length >= fence.length &&
+          line.trim().replace(/[`~]/g, '') === '') {
+        fence = null;
+      }
+      continue;
+    }
+    if (fenceMatch) {
+      flush();
+      fence = fenceMatch[1];
+      out.push(line);
+      continue;
+    }
+    buffer.push(line);
+  }
+  flush();
+  return out.join('\n');
+}
+
+/**
  * Custom Marked instance with customized renderer
  */
 const markedInstance = new Marked({
@@ -53,7 +148,7 @@ markedInstance.use({
     heading({ tokens, depth }) {
       const text = this.parser.parseInline(tokens);
       const rawText = tokens.map(t => t.raw || t.text || '').join('');
-      const id = slugify(rawText);
+      const id = activeSlugger(rawText);
       return `
         <h${depth} id="${id}" class="heading-level-${depth}">
           <a href="#${id}" class="heading-anchor" aria-hidden="true" title="Direct link">#</a>
@@ -108,13 +203,13 @@ markedInstance.use({
       return `
         <div class="code-block-wrapper">
           <div class="code-block-header">
-            <span class="code-lang-badge">${detectedLang}</span>
+            <span class="code-lang-badge">${escapeHtml(detectedLang)}</span>
             <button class="btn-copy-code" data-code="${encodedCode}" title="Copy code snippet">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
               <span>Copy</span>
             </button>
           </div>
-          <pre><code class="hljs language-${detectedLang}">${highlightedCode}</code></pre>
+          <pre><code class="hljs language-${escapeHtml(detectedLang.replace(/[^\w+-]/g, ''))}">${highlightedCode}</code></pre>
         </div>
       `;
     },
@@ -181,36 +276,19 @@ export function renderMarkdownToHtml(markdownText) {
   if (!markdownText) return '';
 
   const mathTokens = [];
-  let tokenIndex = 0;
 
-  // 1. Protect Display Math ($$...$$)
-  let processed = markdownText.replace(/\$\$([\s\S]+?)\$\$/g, (match, formula) => {
-    const key = `@@KATEX_DISPLAY_${tokenIndex++}@@`;
-    mathTokens.push({
-      key,
-      formula: formula.trim(),
-      displayMode: true
-    });
-    return key;
-  });
+  // 1-2. Protect display & inline math (outside code only)
+  const processed = protectMath(String(markdownText).replace(/\r\n?/g, '\n'), mathTokens);
 
-  // 2. Protect Inline Math ($...$) - skip escaped \$
-  processed = processed.replace(/(^|[^\\])\$([^\$\n]+?)\$/g, (match, prefix, formula) => {
-    // Basic heuristic to avoid dollar amounts like $10 or $100
-    if (/^\d/.test(formula) && /\s/.test(formula) === false) {
-      return match;
-    }
-    const key = `@@KATEX_INLINE_${tokenIndex++}@@`;
-    mathTokens.push({
-      key,
-      formula: formula.trim(),
-      displayMode: false
-    });
-    return `${prefix}${key}`;
-  });
-
-  // 3. Render Markdown
-  let html = markedInstance.parse(processed);
+  // 3. Render Markdown (fresh slugger so duplicate headings get unique IDs)
+  activeSlugger = createSlugger();
+  let html;
+  try {
+    html = markedInstance.parse(processed);
+  } catch (err) {
+    console.error('[Marko] Markdown parse error:', err);
+    html = `<pre>${escapeHtml(markdownText)}</pre>`;
+  }
 
   // 4. Substitute rendered KaTeX formulas
   for (const token of mathTokens) {
@@ -226,7 +304,12 @@ export function renderMarkdownToHtml(markdownText) {
     } catch {
       renderedMath = `<span class="katex-error" title="Math rendering error">${escapeHtml(token.formula)}</span>`;
     }
-    html = html.replace(token.key, renderedMath);
+    // Display math alone in a paragraph should not end up as <div> inside <p>
+    if (token.displayMode) {
+      html = html.replace(`<p>${token.key}</p>`, () => renderedMath);
+    }
+    // Function replacer: "$" sequences in KaTeX output must not be treated as patterns
+    html = html.replace(token.key, () => renderedMath);
   }
 
   // 5. Sanitize with DOMPurify while keeping SVG and math
@@ -267,33 +350,33 @@ export async function renderMermaidDiagrams(containerElement) {
 export function extractOutline(markdownText) {
   if (!markdownText) return [];
 
-  const lines = markdownText.split('\n');
+  const lines = String(markdownText).replace(/\r\n?/g, '\n').split('\n');
   const outline = [];
-  let inCodeBlock = false;
+  let fence = null;
+  const slugger = createSlugger();
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
 
-    if (line.trim().startsWith('```')) {
-      inCodeBlock = !inCodeBlock;
+    const fenceMatch = line.match(/^\s{0,3}(`{3,}|~{3,})/);
+    if (fence) {
+      if (fenceMatch && fenceMatch[1][0] === fence[0] && fenceMatch[1].length >= fence.length) fence = null;
+      continue;
+    }
+    if (fenceMatch) {
+      fence = fenceMatch[1];
       continue;
     }
 
-    if (inCodeBlock) continue;
-
-    const headingMatch = line.match(/^(#{1,6})\s+(.+)$/);
+    const headingMatch = line.match(/^\s{0,3}(#{1,6})\s+(.+)$/);
     if (headingMatch) {
       const level = headingMatch[1].length;
-      // Strip markdown formatting from title
-      const rawTitle = headingMatch[2]
-        .replace(/[*_`~[\]]/g, '')
-        .replace(/\(#[^)]+\)/g, '')
-        .trim();
-      const id = slugify(rawTitle);
+      const rawTitle = headingMatch[2];
+      const id = slugger(rawTitle);
 
       outline.push({
         level,
-        title: rawTitle,
+        title: headingPlainText(rawTitle),
         id,
         lineNumber: i + 1
       });

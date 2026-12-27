@@ -1,19 +1,30 @@
+import '@fontsource-variable/literata';
+import '@fontsource-variable/instrument-sans';
+import '@fontsource-variable/jetbrains-mono';
 import './style.css';
+import './pdf-text-layer.css';
+import './design.css';
 import { SAMPLE_DOCS } from './sample-docs.js';
 import {
   renderMarkdownToHtml,
   renderMermaidDiagrams,
   extractOutline,
   calculateDocStats,
-  updateMermaidTheme
+  updateMermaidTheme,
+  escapeHtml
 } from './markdown-parser.js';
 import { FileManager } from './file-manager.js';
 import { MarkdownEditor } from './editor.js';
 import { DocumentOutline } from './outline.js';
 import { DocumentSearch } from './search.js';
 import { ExportManager } from './export-manager.js';
-import { ClaudeService } from './claude-service.js';
-import { ClaudeAssistantUI } from './claude-assistant-ui.js';
+import { AIService } from './ai-service.js';
+import { AssistantUI } from './assistant-ui.js';
+import {
+  detectKind, isTextKind, canSaveKind, languageFor, docxToMarkdown, markdownToDocx, MIME, extOf, base64ToBytes, KIND_LABEL
+} from './formats.js';
+import { SheetView } from './sheet-view.js';
+import { PdfView } from './pdf-view.js';
 import { APP_INFO, checkForAppUpdates } from './version-info.js';
 import { HomepageView } from './homepage-view.js';
 import { TouchManager } from './touch-manager.js';
@@ -27,14 +38,15 @@ class AppController {
   constructor() {
     this.currentMode = 'view'; // DEFAULT IS 'view' as required
     this.currentFileName = 'README.md';
-    this.currentContent = SAMPLE_DOCS.welcome.content;
-    this.theme = localStorage.getItem('md_view_theme') || 'dark';
+    this.currentContent = '';
+    this.hasDocument = false;
+    this.theme = localStorage.getItem('md_view_theme') || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     this.isHomepageActive = false;
 
     // Zen Fullscreen & Reading Preferences State
     this.isFullscreen = false;
     this.singleTapFullscreenEnabled = localStorage.getItem('marko_single_tap_fullscreen') !== 'false';
-    this.readingFont = localStorage.getItem('marko_font_family') || 'sans';
+    this.readingFont = localStorage.getItem('marko_font_family') || 'serif';
     this.readingFontSize = localStorage.getItem('marko_font_size') || '16';
     this.readingWidth = localStorage.getItem('marko_reading_width') || '860';
 
@@ -69,7 +81,10 @@ class AppController {
       btnOpenFile: document.getElementById('btnOpenFile'),
       btnSaveFile: document.getElementById('btnSaveFile'),
       btnSidebarToggle: document.getElementById('btnSidebarToggle'),
-      btnClaudeToggle: document.getElementById('btnClaudeToggle'),
+      btnAssistantToggle: document.getElementById('btnAssistantToggle'),
+      sheetContainer: document.getElementById('sheetContainer'),
+      pdfContainer: document.getElementById('pdfContainer'),
+      imageContainer: document.getElementById('imageContainer'),
       btnFullscreenToggle: document.getElementById('btnFullscreenToggle'),
       btnTypographyToggle: document.getElementById('btnTypographyToggle'),
 
@@ -173,7 +188,7 @@ class AppController {
       mNavEdit: document.getElementById('mNavEdit'),
       mNavSave: document.getElementById('mNavSave'),
       mDirtyDot: document.getElementById('mDirtyDot'),
-      mNavClaude: document.getElementById('mNavClaude'),
+      mNavAssistant: document.getElementById('mNavAssistant'),
       mNavMore: document.getElementById('mNavMore'),
 
       // Mobile Bottom Sheet Elements
@@ -208,8 +223,12 @@ class AppController {
         if (this.isHomepageActive && this.homepage) {
           this.homepage.render();
         }
-      }
+      },
+      beforeOpen: () => this.confirmDiscardChanges()
     });
+
+    this.renderToken = 0;
+    this.splitRenderTimer = null;
 
     this.editor = new MarkdownEditor(this.dom.editorTextarea, {
       onChange: (newContent) => this.handleContentChange(newContent)
@@ -233,12 +252,17 @@ class AppController {
     });
 
     this.previousAiContent = null;
-    this.claudeService = new ClaudeService();
-    this.claudeUI = new ClaudeAssistantUI({
-      claudeService: this.claudeService,
+    this.kind = 'markdown';
+    this.docTextForAI = null;
+    this.sheetView = null;
+    this.pdfView = null;
+    this.imageUrl = null;
+    this.aiService = new AIService();
+    this.assistant = new AssistantUI({
+      aiService: this.aiService,
       getDocContext: () => ({
         fileName: this.currentFileName,
-        content: this.currentContent,
+        content: ['markdown', 'text', 'docx'].includes(this.kind) ? this.currentContent : (this.docTextForAI || ''),
         wordCount: this.dom.statWords ? parseInt(this.dom.statWords.textContent.replace(/,/g, ''), 10) || 0 : 0,
         selection: this.getSelectedText()
       }),
@@ -284,14 +308,21 @@ class AppController {
     if (typeof window === 'undefined') return;
 
     window.handleAndroidOpenFile = (fileData) => {
-      if (fileData && typeof fileData.content === 'string') {
-        const name = fileData.fileName || 'document.md';
-        this.loadDocument(name, fileData.content);
-        if (this.fileManager && this.fileManager.saveToRecentFiles) {
-          this.fileManager.saveToRecentFiles(name, fileData.content);
-        }
-        this.updateRecentFilesList();
-        this.showToast(`Opened "${name}"`, 'success');
+      if (fileData && typeof fileData.error === 'string') {
+        this.showToast(fileData.error, 'error');
+        return;
+      }
+      if (!fileData || (typeof fileData.content !== 'string' && typeof fileData.base64 !== 'string')) return;
+      if (!this.confirmDiscardChanges()) return;
+      const name = fileData.fileName || 'document';
+      let kind = detectKind(name, fileData.mimeType);
+      if (typeof fileData.base64 === 'string') {
+        const bytes = base64ToBytes(fileData.base64);
+        if (kind === 'unsupported' || isTextKind(kind, name)) kind = kind === 'unsupported' ? 'pdf' : kind;
+        this.fileManager.applyLoaded({ name, kind, content: null, bytes, size: bytes.length, mimeType: fileData.mimeType });
+      } else {
+        if (!isTextKind(kind, name)) kind = 'text';
+        this.fileManager.applyLoaded({ name, kind, content: fileData.content, bytes: null, size: fileData.content.length });
       }
     };
 
@@ -304,19 +335,24 @@ class AppController {
   initElectronIntegration() {
     if (typeof window !== 'undefined' && window.electronAPI) {
       // 1. Check for initial file passed via Windows argument / double-click
-      window.electronAPI.getInitialFile().then((fileData) => {
-        if (fileData && fileData.content !== undefined) {
-          this.loadDocument(fileData.fileName, fileData.content, null, fileData.filePath);
+      const openFromOs = (fileData, announce) => {
+        if (!fileData) return;
+        if (fileData.error) {
+          this.showToast(fileData.error, 'error');
+          return;
         }
-      });
+        if (typeof fileData.content !== 'string' && typeof fileData.data !== 'string') return;
+        if (!this.confirmDiscardChanges()) return;
+        void announce;
+        this.fileManager.applyLoaded(FileManager.fromElectronResult(fileData), { filePath: fileData.filePath || null });
+      };
+
+      window.electronAPI.getInitialFile()
+        .then((fileData) => openFromOs(fileData, false))
+        .catch((err) => console.error('[Marko] Initial file error:', err));
 
       // 2. Listen for files opened while app is already running
-      window.electronAPI.onOpenFile((fileData) => {
-        if (fileData && fileData.content !== undefined) {
-          this.loadDocument(fileData.fileName, fileData.content, null, fileData.filePath);
-          this.showToast(`Opened "${fileData.fileName}"`, 'success');
-        }
-      });
+      window.electronAPI.onOpenFile((fileData) => openFromOs(fileData, true));
 
       // 3. Check if Marko is default Markdown viewer
       this.checkDefaultAppStatus();
@@ -328,7 +364,10 @@ class AppController {
   // ------------------------------------------------------------------------
   setMode(mode) {
     this.currentMode = mode;
-    this.dom.body.className = `mode-${mode}`;
+    // Only swap the mode-* class; overwriting className wiped view-homepage,
+    // is-fullscreen and font classes.
+    this.dom.body.classList.remove('mode-view', 'mode-edit', 'mode-split');
+    this.dom.body.classList.add(`mode-${mode}`);
 
     this.dom.btnModeView.classList.toggle('is-active', mode === 'view');
     this.dom.btnModeEdit.classList.toggle('is-active', mode === 'edit');
@@ -366,9 +405,9 @@ class AppController {
     if (this.dom.sidebarBtnHome) {
       this.dom.sidebarBtnHome.classList.add('is-active');
     }
-    this.dom.currentFileName.textContent = 'Homepage';
+    this.dom.currentFileName.textContent = 'Home';
     if (this.dom.mSheetDocName) {
-      this.dom.mSheetDocName.textContent = 'Marko Homepage';
+      this.dom.mSheetDocName.textContent = 'Home';
     }
     this.updateHeaderFavoritePill();
     if (this.homepage) {
@@ -391,18 +430,33 @@ class AppController {
     }
   }
 
+  /**
+   * Returns true when it is safe to replace the current document.
+   * Asks before throwing away unsaved edits (previously they were lost silently).
+   */
+  confirmDiscardChanges() {
+    if (!this.fileManager || !this.isDocumentDirty()) return true;
+    try {
+      return window.confirm(`"${this.currentFileName}" has unsaved changes.\n\nDiscard them and continue?`);
+    } catch {
+      return true;
+    }
+  }
+
   openUserManual() {
+    if (!this.confirmDiscardChanges()) return;
     this.loadDocument(USER_MANUAL_NAME, USER_MANUAL_CONTENT);
-    this.showToast('Opened Marko User Manual', 'info');
+    
   }
 
   openTemplate(key) {
+    if (!this.confirmDiscardChanges()) return;
     const doc = SAMPLE_DOCS[key] || SAMPLE_DOCS.blank;
     this.loadDocument(doc.name, doc.content);
     if (this.dom.newFileModal) {
       this.dom.newFileModal.classList.remove('is-active');
     }
-    this.showToast(`Created document: ${doc.name}`, 'success');
+    
   }
 
   updateHeaderFavoritePill() {
@@ -420,7 +474,7 @@ class AppController {
       poly.setAttribute('fill', isFav ? 'currentColor' : 'none');
     }
     if (this.dom.mSheetFavLabel) {
-      this.dom.mSheetFavLabel.textContent = isFav ? 'Starred ⭐' : 'Favorite';
+      this.dom.mSheetFavLabel.textContent = isFav ? 'Unstar' : 'Star';
     }
   }
 
@@ -433,11 +487,128 @@ class AppController {
     if (this.homepage) {
       this.homepage.render();
     }
-    this.showToast(isNowFav ? `Starred "${this.currentFileName}"` : `Removed "${this.currentFileName}" from Favorites`, 'success');
+    this.showToast(isNowFav ? `Starred "${this.currentFileName}"` : `Unstarred "${this.currentFileName}"`, 'success');
   }
 
-  loadDocument(fileName, content, fileHandle = null, filePath = null) {
+  isDocumentDirty() {
+    if (!this.hasDocument) return false;
+    if (this.kind === 'sheet') return Boolean(this.sheetView && this.sheetView.dirty);
+    if (this.kind === 'pdf') return Boolean(this.pdfView && this.pdfView.dirty);
+    if (this.kind === 'image') return false;
+    return this.fileManager.isDirty(this.currentContent);
+  }
+
+  /** Body classes and controls for the kind of file that is open */
+  setDocKind(kind) {
+    this.kind = kind;
+    const body = document.body;
+    ['markdown', 'text', 'docx', 'sheet', 'pdf', 'image'].forEach((k) => body.classList.remove(`kind-${k}`));
+    body.classList.add(`kind-${kind}`);
+    const editable = ['markdown', 'text', 'docx'].includes(kind);
+    [this.dom.btnModeEdit, this.dom.btnModeSplit, this.dom.mNavEdit].forEach((b) => { if (b) b.disabled = !editable; });
+    if (this.dom.btnSaveFile) this.dom.btnSaveFile.disabled = !canSaveKind(kind);
+    if (this.dom.mNavSave) this.dom.mNavSave.disabled = !canSaveKind(kind);
+    if (this.dom.currentFilePill) this.dom.currentFilePill.dataset.kind = KIND_LABEL[kind] || '';
+    // A viewer failing to close must never block opening the next file
+    try { if (kind !== 'sheet' && this.sheetView) this.sheetView.clear(); } catch (err) { console.warn(err); }
+    try { if (kind !== 'pdf' && this.pdfView) this.pdfView.close(); } catch (err) { console.warn(err); }
+    try { if (kind !== 'image') this.closeImage(); } catch (err) { console.warn(err); }
+    this.docxConfirmed = false;
+  }
+
+  /** Shared setup for files shown in their own viewer (sheet, pdf, image) */
+  openInViewer(name, kind, handle, filePath) {
+    this.docSerial = (this.docSerial || 0) + 1;
+    this.hasDocument = true;
     this.showDocumentView();
+    this.currentFileName = name;
+    this.currentContent = '';
+    this.docTextForAI = null;
+    this.dom.currentFileName.textContent = name;
+    if (this.dom.mSheetDocName) this.dom.mSheetDocName.textContent = name;
+    this.editor.setContent('');
+    this.fileManager.setCurrentFile(name, null, handle, filePath, kind);
+    this.setDocKind(kind);
+    this.setMode('view');
+    this.dom.viewerProse.innerHTML = '';
+    this.outline.update([]);
+    this.updateStats();
+    this.updateDirtyIndicator(false);
+    this.updateHeaderFavoritePill();
+    this.updateSidebarFileSections();
+  }
+
+  async openSheet(name, bytes, handle, filePath) {
+    this.openInViewer(name, 'sheet', handle, filePath);
+    if (!this.sheetView) {
+      this.sheetView = new SheetView(this.dom.sheetContainer, {
+        showToast: (msg, type) => this.showToast(msg, type),
+        onDirtyChange: (dirty) => {
+          this.updateDirtyIndicator(dirty);
+          if (dirty && this.sheetView) this.sheetView.toCsv().then((t) => { this.docTextForAI = t; }).catch(() => {});
+        }
+      });
+    }
+    const serial = this.docSerial;
+    await this.sheetView.load(bytes, name);
+    if (serial !== this.docSerial) return;
+    this.docTextForAI = await this.sheetView.toCsv();
+  }
+
+  async openPdf(name, bytes, handle, filePath) {
+    this.openInViewer(name, 'pdf', handle, filePath);
+    if (!this.pdfView) {
+      this.pdfView = new PdfView(this.dom.pdfContainer, {
+        showToast: (msg, type) => this.showToast(msg, type),
+        onDirtyChange: (dirty) => this.updateDirtyIndicator(dirty),
+        onSaveCopy: async (bytes, name) => {
+          const res = await this.fileManager.saveBinaryCopy(bytes, MIME.pdf, name);
+          if (res && res.success) this.showToast(`Saved "${res.name}"`, 'success');
+          else if (res && res.error) this.showToast(res.error, 'error');
+        },
+        onEditAsText: (markdown) => {
+          const base = this.currentFileName.replace(/\.pdf$/i, '');
+          this.loadDocument(`${base}.md`, markdown);
+          this.fileManager.lastSavedContent = null;
+          this.updateDirtyIndicator(true);
+          this.setMode('edit');
+          this.showToast('PDF text copied into a new Markdown document. Save it to keep it.', 'info');
+        }
+      });
+    }
+    const serial = this.docSerial;
+    await this.pdfView.load(bytes, name);
+    if (serial !== this.docSerial) return;
+    this.pdfView.getPlainText().then((t) => { this.docTextForAI = t; }).catch(() => {});
+  }
+
+  openImage(name, bytes, mimeType, handle, filePath) {
+    this.openInViewer(name, 'image', handle, filePath);
+    const ext = extOf(name);
+    const type = mimeType || (ext === 'svg' ? 'image/svg+xml' : `image/${ext === 'jpg' ? 'jpeg' : ext}`);
+    // SVG is shown through <img>, so scripts inside it never run
+    this.imageUrl = URL.createObjectURL(new Blob([bytes], { type }));
+    this.dom.imageContainer.innerHTML = `<div class="image-stage"><img src="${this.imageUrl}" alt="${escapeHtml(name)}" /></div>`;
+    const img = this.dom.imageContainer.querySelector('img');
+    img.addEventListener('click', () => img.classList.toggle('is-actual-size'));
+  }
+
+  closeImage() {
+    if (this.imageUrl) {
+      URL.revokeObjectURL(this.imageUrl);
+      this.imageUrl = null;
+    }
+    if (this.dom.imageContainer) this.dom.imageContainer.innerHTML = '';
+  }
+
+  loadDocument(fileName, content, fileHandle = null, filePath = null, kind = null) {
+    let docKind = kind || detectKind(fileName);
+    if (!['markdown', 'text', 'docx'].includes(docKind)) docKind = 'markdown';
+    this.hasDocument = true;
+    this.docSerial = (this.docSerial || 0) + 1;
+    this.showDocumentView();
+    this.setDocKind(docKind);
+    this.docTextForAI = null;
     this.currentFileName = fileName;
     this.currentContent = content;
     this.dom.currentFileName.textContent = fileName;
@@ -445,7 +616,7 @@ class AppController {
       this.dom.mSheetDocName.textContent = fileName;
     }
     this.editor.setContent(content);
-    this.fileManager.setCurrentFile(fileName, content, fileHandle, filePath);
+    this.fileManager.setCurrentFile(fileName, content, fileHandle, filePath, docKind);
 
     // Default function is VIEW MODE on opening any file!
     this.setMode('view');
@@ -454,14 +625,33 @@ class AppController {
     this.updateDirtyIndicator(false);
     this.updateHeaderFavoritePill();
     this.updateSidebarFileSections();
-    if (this.claudeUI) {
-      this.claudeUI.updateContextPill();
+    if (this.assistant) {
+      this.assistant.updateContextPill();
     }
   }
 
-  handleFileLoaded({ name, content, handle, filePath }) {
-    this.loadDocument(name, content, handle, filePath);
-    this.showToast(`Opened "${name}"`, 'success');
+  async handleFileLoaded(payload) {
+    const { name, kind, content, bytes, handle = null, filePath = null, mimeType } = payload;
+    try {
+      if (kind === 'docx') {
+        const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+        const serial = this.docSerial;
+        const { markdown } = await docxToMarkdown(buffer);
+        // Another file was opened while this one was converting: drop this result
+        if (serial !== this.docSerial) return;
+        this.loadDocument(name, markdown, handle, filePath, 'docx');
+        this.showToast(`Opened "${name}". Word layout details like columns, headers and footers are simplified when you save.`, 'info');
+        return;
+      }
+      if (kind === 'sheet') await this.openSheet(name, bytes, handle, filePath);
+      else if (kind === 'pdf') await this.openPdf(name, bytes, handle, filePath);
+      else if (kind === 'image') this.openImage(name, bytes, mimeType, handle, filePath);
+      else this.loadDocument(name, content ?? '', handle, filePath, kind);
+      this.showToast(`Opened "${name}"`, 'success');
+    } catch (err) {
+      console.error('[Marko] Open failed:', err);
+      this.showToast(`Couldn't open "${name}": ${err.message || err}`, 'error');
+    }
   }
 
   handleContentChange(newContent) {
@@ -470,28 +660,45 @@ class AppController {
     this.updateDirtyIndicator(isDirty);
     this.updateStats();
 
-    // If split mode, re-render markdown live
+    // If split mode, re-render markdown live (debounced: rendering + Mermaid on
+    // every keystroke froze the UI on large documents)
     if (this.currentMode === 'split') {
-      this.renderMarkdown(false); // Skip full scroll jump
+      clearTimeout(this.splitRenderTimer);
+      const delay = newContent.length > 50000 ? 600 : 200;
+      this.splitRenderTimer = setTimeout(() => this.renderMarkdown(), delay);
     }
-    if (this.claudeUI) {
-      this.claudeUI.updateContextPill();
+    if (this.assistant) {
+      this.assistant.updateContextPill();
     }
   }
 
   async renderMarkdown() {
-    const html = renderMarkdownToHtml(this.currentContent);
-    this.dom.viewerProse.innerHTML = html;
+    const token = ++this.renderToken;
+    clearTimeout(this.splitRenderTimer);
+    try {
+      if (this.kind === 'sheet' || this.kind === 'pdf' || this.kind === 'image') return;
+      if (this.kind === 'text') {
+        this.renderTextFile();
+        this.outline.update([]);
+        return;
+      }
+      const html = renderMarkdownToHtml(this.currentContent);
+      this.dom.viewerProse.innerHTML = html;
 
-    // Attach interactive behaviors inside the rendered markdown
-    this.attachViewerInteractions();
+      // Attach interactive behaviors inside the rendered markdown
+      this.attachViewerInteractions();
 
-    // Render Mermaid diagrams
-    await renderMermaidDiagrams(this.dom.viewerProse);
+      // Update table of contents (before Mermaid so a diagram error can't block it)
+      this.outline.update(extractOutline(this.currentContent));
 
-    // Update table of contents
-    const outlineItems = extractOutline(this.currentContent);
-    this.outline.update(outlineItems);
+      // Render Mermaid diagrams (skip if a newer render already replaced the DOM)
+      if (token === this.renderToken) {
+        await renderMermaidDiagrams(this.dom.viewerProse);
+      }
+    } catch (err) {
+      console.error('[Marko] Render failed:', err);
+      this.dom.viewerProse.textContent = this.currentContent;
+    }
   }
 
   attachViewerInteractions() {
@@ -515,6 +722,24 @@ class AppController {
       });
     });
 
+    // 1b. External links open outside the app (never navigate the app window away)
+    this.dom.viewerProse.querySelectorAll('a[href]').forEach((a) => {
+      const href = a.getAttribute('href') || '';
+      if (/^(https?:|mailto:)/i.test(href)) {
+        a.setAttribute('target', '_blank');
+        a.setAttribute('rel', 'noopener noreferrer');
+      } else if (href.startsWith('#')) {
+        a.addEventListener('click', (e) => {
+          const id = decodeURIComponent(href.slice(1));
+          const target = id && this.dom.viewerProse.querySelector(`#${CSS.escape(id)}`);
+          if (target) {
+            e.preventDefault();
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
+      }
+    });
+
     // 2. Interactive GFM Task List Checkboxes
     const checkboxes = this.dom.viewerProse.querySelectorAll('.task-list-item-checkbox');
     checkboxes.forEach((cb) => {
@@ -533,7 +758,7 @@ class AppController {
     let cbIndex = 0;
 
     // Replace task checkbox patterns in the source markdown in order
-    const updated = this.currentContent.replace(/^(\s*[-*+]\s+\[)([\sxX])(\])/gm, (match, prefix, state, suffix) => {
+    const updated = this.currentContent.replace(/^(\s*(?:[-*+]|\d+[.)])\s+\[)([ xX])(\])/gm, (match, prefix, state, suffix) => {
       if (cbIndex < checkboxes.length) {
         const isChecked = checkboxes[cbIndex++].checked;
         return `${prefix}${isChecked ? 'x' : ' '}${suffix}`;
@@ -581,18 +806,18 @@ class AppController {
     if (this.dom.sidebarFavoritesContainer) {
       if (favorites.length === 0) {
         this.dom.sidebarFavoritesContainer.innerHTML = `
-          <div class="sidebar-empty-msg">No starred favorites</div>
+          <div class="sidebar-empty-msg">Star a file to keep it here.</div>
         `;
       } else {
         this.dom.sidebarFavoritesContainer.innerHTML = `
           <div class="sidebar-files-list">
             ${favorites.map(item => `
-              <div class="sidebar-file-item ${item.name === this.currentFileName && !this.isHomepageActive ? 'is-active' : ''}" data-id="${item.id}" title="${item.preview || item.name}">
+              <div class="sidebar-file-item ${item.name === this.currentFileName && !this.isHomepageActive ? 'is-active' : ''}" data-id="${escapeHtml(item.id)}" title="${escapeHtml(item.preview || item.name)}">
                 <div class="sidebar-file-info">
-                  <span style="color:#f59e0b; font-size:12px;">⭐</span>
-                  <span class="sidebar-file-name">${item.name}</span>
+                  <svg class="sidebar-star" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                  <span class="sidebar-file-name">${escapeHtml(item.name)}</span>
                 </div>
-                <button class="sidebar-star-btn is-starred" data-star-id="${item.id}" title="Unstar favorite" onclick="event.stopPropagation();">
+                <button class="sidebar-star-btn is-starred" data-star-id="${escapeHtml(item.id)}" title="Unstar favorite" onclick="event.stopPropagation();">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2">
                     <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
                   </svg>
@@ -608,7 +833,7 @@ class AppController {
             if (window.innerWidth <= 768) this.closeMobileSidebar();
             const id = el.getAttribute('data-id');
             const target = favorites.find(r => r.id === id);
-            if (target) await this.fileManager.openRecord(target);
+            if (target) this.reportOpenResult(await this.fileManager.openRecord(target));
           });
         });
 
@@ -632,20 +857,20 @@ class AppController {
     if (this.dom.recentFilesContainer) {
       if (recents.length === 0) {
         this.dom.recentFilesContainer.innerHTML = `
-          <div class="sidebar-empty-msg">No recent files</div>
+          <div class="sidebar-empty-msg">Nothing opened yet.</div>
         `;
       } else {
         this.dom.recentFilesContainer.innerHTML = `
           <div class="sidebar-files-list">
             ${recents.map(item => `
-              <div class="sidebar-file-item ${item.name === this.currentFileName && !this.isHomepageActive ? 'is-active' : ''}" data-id="${item.id}" title="${item.preview || item.name}">
+              <div class="sidebar-file-item ${item.name === this.currentFileName && !this.isHomepageActive ? 'is-active' : ''}" data-id="${escapeHtml(item.id)}" title="${escapeHtml(item.preview || item.name)}">
                 <div class="sidebar-file-info">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                   </svg>
-                  <span class="sidebar-file-name">${item.name}</span>
+                  <span class="sidebar-file-name">${escapeHtml(item.name)}</span>
                 </div>
-                <button class="sidebar-star-btn ${item.isFavorite ? 'is-starred' : ''}" data-star-id="${item.id}" title="${item.isFavorite ? 'Unstar' : 'Star'}" onclick="event.stopPropagation();">
+                <button class="sidebar-star-btn ${item.isFavorite ? 'is-starred' : ''}" data-star-id="${escapeHtml(item.id)}" title="${item.isFavorite ? 'Unstar' : 'Star'}" onclick="event.stopPropagation();">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="${item.isFavorite ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
                     <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
                   </svg>
@@ -661,7 +886,7 @@ class AppController {
             if (window.innerWidth <= 768) this.closeMobileSidebar();
             const id = el.getAttribute('data-id');
             const target = recents.find(r => r.id === id);
-            if (target) await this.fileManager.openRecord(target);
+            if (target) this.reportOpenResult(await this.fileManager.openRecord(target));
           });
         });
 
@@ -685,18 +910,18 @@ class AppController {
     if (this.dom.sidebarMostOpenedContainer) {
       if (mostOpened.length === 0) {
         this.dom.sidebarMostOpenedContainer.innerHTML = `
-          <div class="sidebar-empty-msg">No frequency data yet</div>
+          <div class="sidebar-empty-msg">Nothing opened yet.</div>
         `;
       } else {
         this.dom.sidebarMostOpenedContainer.innerHTML = `
           <div class="sidebar-files-list">
             ${mostOpened.map((item, idx) => `
-              <div class="sidebar-file-item ${item.name === this.currentFileName && !this.isHomepageActive ? 'is-active' : ''}" data-id="${item.id}" title="${item.preview || item.name} (${item.openCount || 1} opens)">
+              <div class="sidebar-file-item ${item.name === this.currentFileName && !this.isHomepageActive ? 'is-active' : ''}" data-id="${escapeHtml(item.id)}" title="${escapeHtml(item.preview || item.name)} (${Number(item.openCount) || 1} opens)">
                 <div class="sidebar-file-info">
                   <span style="font-size:10px; font-weight:700; color:var(--text-muted);">#${idx + 1}</span>
-                  <span class="sidebar-file-name">${item.name}</span>
+                  <span class="sidebar-file-name">${escapeHtml(item.name)}</span>
                 </div>
-                <span class="sidebar-file-meta-badge">${item.openCount || 1}x</span>
+                <span class="sidebar-file-meta-badge">${Number(item.openCount) || 1}x</span>
               </div>
             `).join('')}
           </div>
@@ -707,7 +932,7 @@ class AppController {
             if (window.innerWidth <= 768) this.closeMobileSidebar();
             const id = el.getAttribute('data-id');
             const target = mostOpened.find(r => r.id === id);
-            if (target) await this.fileManager.openRecord(target);
+            if (target) this.reportOpenResult(await this.fileManager.openRecord(target));
           });
         });
       }
@@ -725,11 +950,11 @@ class AppController {
   applyTheme(theme) {
     this.theme = theme;
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('md_view_theme', theme);
+    try { localStorage.setItem('md_view_theme', theme); } catch {}
     updateMermaidTheme(theme === 'dark');
 
     if (this.dom.mSheetThemeLabel) {
-      const names = { dark: 'Theme: Dark 🌙', light: 'Theme: Light ☀️', sepia: 'Theme: Sepia 📜' };
+      const names = { dark: 'Appearance: Night', light: 'Appearance: Day', sepia: 'Appearance: Sepia' };
       this.dom.mSheetThemeLabel.textContent = names[theme] || 'Theme';
     }
 
@@ -743,7 +968,7 @@ class AppController {
     const cycle = { dark: 'light', light: 'sepia', sepia: 'dark' };
     const nextTheme = cycle[this.theme] || 'dark';
     this.applyTheme(nextTheme);
-    this.showToast(`Switched to ${nextTheme.charAt(0).toUpperCase() + nextTheme.slice(1)} Mode`, 'info');
+    this.showToast(({ dark: 'Night', light: 'Day', sepia: 'Sepia' })[nextTheme], 'info');
   }
 
   // ------------------------------------------------------------------------
@@ -784,7 +1009,7 @@ class AppController {
       this.dom.mSheetDocName.textContent = this.currentFileName;
     }
     if (this.dom.mSheetThemeLabel) {
-      const names = { dark: 'Theme: Dark 🌙', light: 'Theme: Light ☀️', sepia: 'Theme: Sepia 📜' };
+      const names = { dark: 'Appearance: Night', light: 'Appearance: Day', sepia: 'Appearance: Sepia' };
       this.dom.mSheetThemeLabel.textContent = names[this.theme] || 'Theme';
     }
     this.dom.mobileActionsSheet.style.display = 'flex';
@@ -888,17 +1113,17 @@ class AppController {
       this.toggleSidebar();
     });
 
-    // Claude AI Toggle Button
-    if (this.dom.btnClaudeToggle) {
-      this.dom.btnClaudeToggle.addEventListener('click', () => {
-        this.claudeUI.toggle();
+    // Assistant toggle button
+    if (this.dom.btnAssistantToggle) {
+      this.dom.btnAssistantToggle.addEventListener('click', () => {
+        this.assistant.toggle();
       });
     }
 
-    // Selection changes update Claude context pill
+    // Selection changes update the assistant context label
     document.addEventListener('selectionchange', () => {
-      if (this.claudeUI && this.claudeUI.isOpen) {
-        this.claudeUI.updateContextPill();
+      if (this.assistant && this.assistant.isOpen) {
+        this.assistant.updateContextPill();
       }
     });
 
@@ -908,24 +1133,26 @@ class AppController {
     });
 
     this.dom.btnOpenFile.addEventListener('click', async () => {
-      await this.fileManager.openFile();
+      this.reportOpenResult(await this.fileManager.openFile());
     });
 
-    this.dom.btnSaveFile.addEventListener('click', async () => {
-      const res = await this.fileManager.saveFile(this.currentContent);
-      if (res && res.success) {
-        this.showToast(`Saved "${res.name}" successfully!`, 'success');
-      }
-    });
+    this.dom.btnSaveFile.addEventListener('click', () => this.saveCurrentDocument());
 
     // Rename file on pill click
     this.dom.currentFilePill.addEventListener('click', () => {
       if (this.isHomepageActive) return;
       const newName = prompt('Rename document:', this.currentFileName);
       if (newName && newName.trim()) {
-        const cleanName = newName.trim().endsWith('.md') ? newName.trim() : `${newName.trim()}.md`;
+        const trimmed = newName.trim().replace(/[\\/:*?"<>|]+/g, '_');
+        const cleanName = /\.(md|markdown|txt)$/i.test(trimmed) ? trimmed : `${trimmed}.md`;
         this.currentFileName = cleanName;
         this.dom.currentFileName.textContent = cleanName;
+        // Renaming means "save under a new name": the old disk location/handle must
+        // not be overwritten silently and the file manager must know the new name.
+        this.fileManager.currentFileName = cleanName;
+        this.fileManager.currentFilePath = null;
+        this.fileManager.currentFileHandle = null;
+        this.fileManager.lastSavedContent = null;
         this.updateDirtyIndicator(true);
       }
     });
@@ -947,22 +1174,22 @@ class AppController {
 
     this.dom.btnExportHtml.addEventListener('click', () => {
       ExportManager.exportToHtml(this.currentFileName, this.dom.viewerProse.innerHTML);
-      this.showToast('Exported standalone HTML!', 'success');
+      this.showToast('Saved as a web page', 'success');
     });
 
     this.dom.btnExportMarkdown.addEventListener('click', () => {
       ExportManager.exportMarkdown(this.currentFileName, this.currentContent);
-      this.showToast('Downloaded Markdown file!', 'success');
+      this.showToast('Saved as Markdown', 'success');
     });
 
     this.dom.btnCopyHtml.addEventListener('click', async () => {
       await ExportManager.copyToClipboard(this.dom.viewerProse.innerHTML);
-      this.showToast('Copied HTML to clipboard!', 'success');
+      this.showToast('Copied', 'success');
     });
 
     this.dom.btnCopyMarkdown.addEventListener('click', async () => {
       await ExportManager.copyToClipboard(this.currentContent);
-      this.showToast('Copied raw Markdown to clipboard!', 'success');
+      this.showToast('Copied', 'success');
     });
 
     // Theme Dropdown
@@ -984,25 +1211,42 @@ class AppController {
     });
 
     this.dom.searchInput.addEventListener('input', (e) => {
-      this.search.search(e.target.value);
+      if (this.replaceMode) this.sourceFind(e.target.value);
+      else this.search.search(e.target.value);
     });
 
     this.dom.searchInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
-        if (e.shiftKey) {
-          this.search.prev();
-        } else {
-          this.search.next();
-        }
+        if (this.replaceMode) this.sourceStep(e.shiftKey ? -1 : 1);
+        else if (e.shiftKey) this.search.prev();
+        else this.search.next();
       } else if (e.key === 'Escape') {
         this.closeSearchBar();
       }
     });
 
-    this.dom.btnSearchNext.addEventListener('click', () => this.search.next());
-    this.dom.btnSearchPrev.addEventListener('click', () => this.search.prev());
+    // In replace mode a click also focuses the editor, so the selected match is visibly highlighted
+    const showInEditor = () => { if ((this.sourceMatches || []).length) this.dom.editorTextarea.focus({ preventScroll: true }); };
+    this.dom.btnSearchNext.addEventListener('click', () => {
+      if (this.replaceMode) { this.sourceStep(1); showInEditor(); } else this.search.next();
+    });
+    this.dom.btnSearchPrev.addEventListener('click', () => {
+      if (this.replaceMode) { this.sourceStep(-1); showInEditor(); } else this.search.prev();
+    });
     this.dom.btnSearchClose.addEventListener('click', () => this.closeSearchBar());
+
+    // Find and replace (works on the text you edit: Markdown, text files and Word documents)
+    this.dom.btnReplaceToggle = document.getElementById('btnReplaceToggle');
+    this.dom.replaceRow = document.getElementById('replaceRow');
+    this.dom.replaceInput = document.getElementById('replaceInput');
+    this.dom.btnReplaceToggle.addEventListener('click', () => this.setReplaceMode(!this.replaceMode));
+    document.getElementById('btnReplaceOne').addEventListener('click', () => { this.replaceCurrent(); showInEditor(); });
+    document.getElementById('btnReplaceAll').addEventListener('click', () => this.replaceAll());
+    this.dom.replaceInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); this.replaceCurrent(); }
+      else if (e.key === 'Escape') this.closeSearchBar();
+    });
 
     // Modals
     this.dom.btnCloseNewModal.addEventListener('click', () => {
@@ -1040,18 +1284,14 @@ class AppController {
       this.dom.btnNeverAskDefault.addEventListener('click', () => {
         localStorage.setItem('marko_never_ask_default', 'true');
         if (this.dom.defaultAppBanner) this.dom.defaultAppBanner.style.display = 'none';
-        this.showToast('Default app prompt silenced. Re-enable anytime in Shortcuts & Help.', 'info');
+        this.showToast('You can change this later under Help, About.', 'info');
       });
     }
 
     // Template Cards Selection
     document.querySelectorAll('.template-card').forEach(card => {
       card.addEventListener('click', () => {
-        const key = card.getAttribute('data-template');
-        const doc = SAMPLE_DOCS[key] || SAMPLE_DOCS.blank;
-        this.loadDocument(doc.name, doc.content);
-        this.dom.newFileModal.classList.remove('is-active');
-        this.showToast(`Created new document: ${doc.name}`, 'success');
+        this.openTemplate(card.getAttribute('data-template'));
       });
     });
 
@@ -1080,16 +1320,23 @@ class AppController {
       } else if (isCmdOrCtrl && e.key.toLowerCase() === 'f') {
         e.preventDefault();
         this.toggleSearchBar();
+      } else if (isCmdOrCtrl && e.key.toLowerCase() === 'h') {
+        e.preventDefault();
+        this.openReplace();
+      } else if (isCmdOrCtrl && e.key.toLowerCase() === 'u' && document.activeElement === this.dom.editorTextarea) {
+        e.preventDefault();
+        this.editor.underline();
       } else if (isCmdOrCtrl && e.key.toLowerCase() === 'b') {
         e.preventDefault();
-        this.dom.appSidebar.classList.toggle('is-collapsed');
+        this.toggleSidebar();
       } else if ((isCmdOrCtrl && e.key.toLowerCase() === 'j') || (e.altKey && e.key.toLowerCase() === 'c')) {
         e.preventDefault();
-        this.claudeUI.toggle();
+        this.assistant.toggle();
       } else if (isCmdOrCtrl && e.key.toLowerCase() === 'p') {
         e.preventDefault();
         ExportManager.exportToPdf();
       } else if (e.key === 'Escape') {
+        if (this.kind === 'pdf' && this.pdfView && this.pdfView.handleKey(e)) return;
         if (this.isFullscreen) {
           this.toggleFullscreen(false);
           return;
@@ -1097,10 +1344,13 @@ class AppController {
         this.dom.newFileModal.classList.remove('is-active');
         this.dom.shortcutsModal.classList.remove('is-active');
         this.closeMobileActionsSheet();
-        this.closeMobileSidebar();
+        // Only close the drawer on mobile; on desktop this used to collapse the sidebar
+        if (this.dom.appSidebar.classList.contains('mobile-open')) {
+          this.closeMobileSidebar();
+        }
         this.closeSearchBar();
-        if (this.claudeUI && this.claudeUI.isOpen) {
-          this.claudeUI.toggle(false);
+        if (this.assistant && this.assistant.isOpen) {
+          this.assistant.toggle(false);
         }
       }
     });
@@ -1136,16 +1386,11 @@ class AppController {
       });
     }
     if (this.dom.mNavSave) {
-      this.dom.mNavSave.addEventListener('click', async () => {
-        const res = await this.fileManager.saveFile(this.currentContent);
-        if (res && res.success) {
-          this.showToast(`Saved "${res.name}" successfully!`, 'success');
-        }
-      });
+      this.dom.mNavSave.addEventListener('click', () => this.saveCurrentDocument());
     }
-    if (this.dom.mNavClaude) {
-      this.dom.mNavClaude.addEventListener('click', () => {
-        this.claudeUI.toggle();
+    if (this.dom.mNavAssistant) {
+      this.dom.mNavAssistant.addEventListener('click', () => {
+        this.assistant.toggle();
       });
     }
     if (this.dom.mNavMore) {
@@ -1191,7 +1436,7 @@ class AppController {
     if (this.dom.mSheetOpen) {
       this.dom.mSheetOpen.addEventListener('click', async () => {
         this.closeMobileActionsSheet();
-        await this.fileManager.openFile();
+        this.reportOpenResult(await this.fileManager.openFile());
       });
     }
     if (this.dom.mSheetSearch) {
@@ -1216,14 +1461,14 @@ class AppController {
       this.dom.mSheetExportHtml.addEventListener('click', () => {
         this.closeMobileActionsSheet();
         ExportManager.exportToHtml(this.currentFileName, this.dom.viewerProse.innerHTML);
-        this.showToast('Exported standalone HTML!', 'success');
+        this.showToast('Saved as a web page', 'success');
       });
     }
     if (this.dom.mSheetExportMd) {
       this.dom.mSheetExportMd.addEventListener('click', () => {
         this.closeMobileActionsSheet();
         ExportManager.exportMarkdown(this.currentFileName, this.currentContent);
-        this.showToast('Downloaded Markdown file!', 'success');
+        this.showToast('Saved as Markdown', 'success');
       });
     }
     if (this.dom.mSheetFullscreen) {
@@ -1251,13 +1496,20 @@ class AppController {
     }
 
     // Responsive screen resize handler
+    // Previously every desktop resize collapsed the sidebar. Now we only react when
+    // crossing the mobile breakpoint.
+    let wasMobile = window.innerWidth <= 768;
     window.addEventListener('resize', () => {
-      if (window.innerWidth <= 768) {
+      const isMobile = window.innerWidth <= 768;
+      if (isMobile === wasMobile) return;
+      wasMobile = isMobile;
+      if (isMobile) {
         if (!this.dom.appSidebar.classList.contains('mobile-open')) {
           this.dom.appSidebar.classList.add('is-collapsed');
         }
       } else {
-        this.closeMobileSidebar();
+        this.dom.appSidebar.classList.remove('mobile-open', 'is-collapsed');
+        if (this.dom.sidebarBackdrop) this.dom.sidebarBackdrop.classList.remove('is-active');
         this.closeMobileActionsSheet();
       }
     });
@@ -1373,7 +1625,7 @@ class AppController {
       if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
         document.documentElement.requestFullscreen().catch(() => {});
       }
-      this.showToast('Zen Fullscreen: Single tap screen or press Esc to exit', 'info');
+      this.showToast('Focus mode. Press Esc to leave.', 'info');
     } else {
       if (document.fullscreenElement && document.exitFullscreen) {
         document.exitFullscreen().catch(() => {});
@@ -1387,31 +1639,23 @@ class AppController {
   initMarkoHubModal() {
     // Populate Version Badge
     if (this.dom.modalVersionBadge) {
-      this.dom.modalVersionBadge.textContent = `v${APP_INFO.version}`;
+      this.dom.modalVersionBadge.textContent = APP_INFO.version;
     }
     if (this.dom.headerVersionBadge) {
       this.dom.headerVersionBadge.textContent = `v${APP_INFO.version}`;
     }
     if (this.dom.updateStatusText) {
-      this.dom.updateStatusText.textContent = `You are running Marko v${APP_INFO.version}`;
+      this.dom.updateStatusText.textContent = `You're running Marko ${APP_INFO.version}`;
     }
 
     // Render Changelog
     if (this.dom.changelogTimelineContainer) {
       this.dom.changelogTimelineContainer.innerHTML = APP_INFO.changelog.map(item => `
-        <div class="changelog-card ${item.isLatest ? 'is-latest-release' : ''}">
-          <div class="changelog-card-header">
-            <div class="changelog-version-tag">
-              <span class="changelog-v-badge">v${item.version}</span>
-              ${item.isLatest ? '<span class="changelog-current-badge">Current Release</span>' : ''}
-            </div>
-            <span class="changelog-date">${item.date}</span>
-          </div>
-          <div class="changelog-title">${item.title}</div>
-          <ul class="changelog-list">
-            ${item.highlights.map(h => `<li>${h}</li>`).join('')}
-          </ul>
-        </div>
+        <section class="changelog-entry">
+          <h4 class="changelog-title">${escapeHtml(item.version)} <span class="changelog-date">${escapeHtml(item.date)}</span></h4>
+          <p class="changelog-summary">${escapeHtml(item.title)}</p>
+          <ul class="changelog-list">${item.highlights.map(h => `<li>${escapeHtml(h)}</li>`).join('')}</ul>
+        </section>
       `).join('');
     }
 
@@ -1467,7 +1711,7 @@ class AppController {
         if (this.dom.updateCheckResult) {
           this.dom.updateCheckResult.style.display = 'block';
           this.dom.updateCheckResult.className = 'update-check-result';
-          this.dom.updateCheckResult.innerHTML = 'Connecting to GitHub Releases API...';
+          this.dom.updateCheckResult.textContent = 'Checking...';
         }
 
         const res = await checkForAppUpdates();
@@ -1479,33 +1723,16 @@ class AppController {
         if (res.hasUpdate) {
           this.dom.updateCheckResult.className = 'update-check-result result-update';
           this.dom.updateCheckResult.innerHTML = `
-            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
-              <div>
-                <strong>🎉 A new version of Marko (${res.latestVersion}) is available!</strong>
-                <div style="font-size: 11.5px; opacity: 0.85; margin-top: 2px;">Published: ${res.publishedAt} • Current: v${res.currentVersion}</div>
-              </div>
-              <a href="${res.releaseUrl}" target="_blank" rel="noopener" class="btn-action btn-primary" style="font-size: 12px; padding: 4px 10px; text-decoration: none;">
-                Download Update
-              </a>
-            </div>
-          `;
+            <span>Marko ${escapeHtml(String(res.latestVersion).replace(/^v/, ''))} is available (published ${escapeHtml(String(res.publishedAt))}).</span>
+            <a href="${escapeHtml(res.releaseUrl)}" target="_blank" rel="noopener" class="btn-action btn-primary">Download</a>`;
         } else if (res.error) {
           this.dom.updateCheckResult.className = 'update-check-result result-error';
           this.dom.updateCheckResult.innerHTML = `
-            <div>
-              <strong>Notice:</strong> Unable to check GitHub updates directly (${res.error}).
-              <div style="margin-top: 4px;">
-                <a href="${res.releaseUrl}" target="_blank" rel="noopener" style="color: inherit; text-decoration: underline;">
-                  View GitHub Releases page manually →
-                </a>
-              </div>
-            </div>
-          `;
+            <span>Couldn't check for updates (${escapeHtml(res.error)}).</span>
+            <a href="${escapeHtml(res.releaseUrl)}" target="_blank" rel="noopener">See all releases</a>`;
         } else {
           this.dom.updateCheckResult.className = 'update-check-result result-latest';
-          this.dom.updateCheckResult.innerHTML = `
-            <strong>✓ You're up to date!</strong> Marko v${APP_INFO.version} is currently the latest stable release.
-          `;
+          this.dom.updateCheckResult.textContent = 'You have the latest version.';
         }
       });
     }
@@ -1605,7 +1832,7 @@ class AppController {
         this.singleTapFullscreenEnabled = e.target.checked;
         localStorage.setItem('marko_single_tap_fullscreen', e.target.checked ? 'true' : 'false');
         this.showToast(
-          e.target.checked ? 'Single-tap Zen Fullscreen enabled' : 'Single-tap Zen Fullscreen disabled',
+          e.target.checked ? 'Tap the page to enter focus mode' : 'Tapping the page no longer enters focus mode',
           'info'
         );
       });
@@ -1616,37 +1843,148 @@ class AppController {
   // Auto-Save Draft Protection
   // ------------------------------------------------------------------------
   initAutoSave() {
-    // Check for recovered draft from previous session
+    // Offer to recover an unsaved draft from a previous session (crash / closed window).
+    // Previously the draft was only logged to the console and could never be restored.
     try {
       const backupStr = localStorage.getItem('marko_draft_backup');
       if (backupStr) {
         const backup = JSON.parse(backupStr);
-        if (backup && backup.content && backup.content !== this.currentContent) {
-          const ageHours = (Date.now() - (backup.timestamp || 0)) / (1000 * 60 * 60);
-          if (ageHours < 48) {
-            console.log(`[Marko] Found recoverable draft for "${backup.name}" (${backup.content.length} chars)`);
-          }
+        const ageHours = (Date.now() - ((backup && backup.timestamp) || 0)) / (1000 * 60 * 60);
+        if (backup && typeof backup.content === 'string' && backup.content && ageHours < 72) {
+          setTimeout(() => {
+            const ok = window.confirm(`Marko found unsaved changes to "${backup.name || 'Untitled.md'}" from your last session.\n\nRestore them?`);
+            if (ok) {
+              this.loadDocument(backup.name || 'Recovered.md', backup.content, null, backup.filePath || null);
+              this.fileManager.lastSavedContent = null;
+              this.updateDirtyIndicator(true);
+              this.showToast('Draft restored. Save it to keep the changes.', 'success');
+            } else {
+              this.clearDraftBackup();
+            }
+          }, 400);
+        } else {
+          this.clearDraftBackup();
         }
       }
-    } catch (e) {}
+    } catch (e) {
+      this.clearDraftBackup();
+    }
 
-    // Auto-save timer every 3 seconds
+    // Auto-save draft every 3 seconds (only when something changed)
+    let lastBackup = null;
     setInterval(() => {
-      if (this.fileManager && this.fileManager.isDirty(this.currentContent)) {
+      if (!this.fileManager) return;
+      if (['markdown', 'text', 'docx'].includes(this.kind) && this.fileManager.isDirty(this.currentContent)) {
+        if (lastBackup === this.currentContent) return;
         try {
           localStorage.setItem('marko_draft_backup', JSON.stringify({
             name: this.currentFileName,
+            filePath: this.fileManager.currentFilePath || null,
             content: this.currentContent,
             timestamp: Date.now()
           }));
+          lastBackup = this.currentContent;
         } catch (e) {}
+      } else if (lastBackup !== null) {
+        this.clearDraftBackup();
+        lastBackup = null;
       }
     }, 3000);
+
+    // Warn before closing the window/tab with unsaved changes
+    window.addEventListener('beforeunload', (e) => {
+      if (this.fileManager && this.isDocumentDirty()) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+  }
+
+  clearDraftBackup() {
+    try { localStorage.removeItem('marko_draft_backup'); } catch {}
+  }
+
+  async saveCurrentDocument() {
+    if (this.isHomepageActive) {
+      this.showToast('Open a document to save it', 'info');
+      return;
+    }
+    try {
+      const fm = this.fileManager;
+      let res;
+      if (this.kind === 'image') {
+        this.showToast('Images can\'t be changed here.', 'info');
+        return;
+      }
+      if (this.kind === 'pdf') {
+        if (!this.pdfView || !this.pdfView.bytes) return;
+        res = await fm.saveBinary(this.pdfView.bytes, MIME.pdf);
+        if (res && res.success) {
+          this.pdfView.setDirty(false);
+          if (res.name) {
+            this.currentFileName = res.name;
+            this.dom.currentFileName.textContent = res.name;
+          }
+          this.showToast(res.downloaded ? `Downloaded "${res.name}"` : `Saved "${res.name}"`, 'success');
+        } else if (res && res.error) {
+          this.showToast(`Could not save the file: ${res.error}`, 'error');
+        }
+        return;
+      }
+      if (this.kind === 'docx' || this.kind === 'sheet') {
+        const ext = extOf(this.currentFileName);
+        const lossy = this.kind === 'docx' || !['csv', 'tsv'].includes(ext);
+        let suggested = this.currentFileName;
+        if (lossy && !this.docxConfirmed && (fm.currentFilePath || fm.currentFileHandle)) {
+          const overwrite = window.confirm(`Replace "${this.currentFileName}"?\n\nMarko keeps the content but simplifies some formatting (${this.kind === 'docx' ? 'page layout, headers, footers, comments' : 'cell colors, fonts, charts'}).\n\nOK = replace the original    Cancel = save a copy`);
+          if (!overwrite) {
+            fm.currentFilePath = null;
+            fm.currentFileHandle = null;
+            suggested = this.currentFileName.replace(/(\.[^.]+)$/, ' (edited)$1');
+          }
+          this.docxConfirmed = true;
+        }
+        if (this.kind === 'docx') {
+          const bytes = await markdownToDocx(this.currentContent, this.currentFileName.replace(/\.docx$/i, ''));
+          res = await fm.saveBinary(bytes, MIME.docx, suggested);
+          if (res && res.success) {
+            fm.lastSavedContent = this.currentContent;
+            this.updateDirtyIndicator(false);
+          }
+        } else {
+          const bytes = await this.sheetView.export(this.currentFileName);
+          res = await fm.saveBinary(bytes, MIME[ext] || MIME.xlsx, suggested);
+          if (res && res.success) this.sheetView.setDirty(false);
+        }
+        if (res && res.success && res.name) {
+          this.currentFileName = res.name;
+          this.dom.currentFileName.textContent = res.name;
+        }
+      } else {
+        res = await fm.saveFile(this.currentContent);
+      }
+      if (res && res.success) {
+        this.clearDraftBackup();
+        this.updateHeaderFavoritePill();
+        this.showToast(res.downloaded ? `Downloaded "${res.name}"` : `Saved "${res.name}"`, 'success');
+      } else if (res && !res.cancelled) {
+        this.showToast('Could not save the file' + (res.error ? `: ${res.error}` : ''), 'error');
+      }
+    } catch (err) {
+      console.error('[Marko] Save failed:', err);
+      this.showToast('Could not save the file', 'error');
+    }
+  }
+
+  canReplace() {
+    return ['markdown', 'text', 'docx'].includes(this.kind);
   }
 
   toggleSearchBar() {
     const isNowActive = this.dom.searchBarContainer.classList.toggle('is-active');
     if (isNowActive) {
+      this.dom.btnReplaceToggle.hidden = !this.canReplace();
+      this.setReplaceMode(false, { focus: false });
       if (this.currentMode === 'edit') {
         this.setMode('view');
       }
@@ -1656,20 +1994,145 @@ class AppController {
         this.search.search(this.dom.searchInput.value);
       }
     } else {
-      this.search.clearHighlights();
+      this.closeSearchBar();
     }
   }
 
   closeSearchBar() {
     this.dom.searchBarContainer.classList.remove('is-active');
     this.search.clearHighlights();
+    this.replaceMode = false;
+    this.sourceMatches = [];
+  }
+
+  /** Ctrl+H: open the find bar straight in replace mode */
+  openReplace() {
+    if (!this.canReplace()) {
+      this.showToast('Find and replace works in Markdown, text and Word documents.', 'info');
+      return;
+    }
+    this.dom.searchBarContainer.classList.add('is-active');
+    this.dom.btnReplaceToggle.hidden = false;
+    this.setReplaceMode(true);
+  }
+
+  setReplaceMode(on, { focus = true } = {}) {
+    this.replaceMode = Boolean(on) && this.canReplace();
+    this.dom.replaceRow.hidden = !this.replaceMode;
+    this.dom.searchBarContainer.classList.toggle('has-replace', this.replaceMode);
+    this.dom.btnReplaceToggle.classList.toggle('is-active', this.replaceMode);
+    this.dom.btnReplaceToggle.setAttribute('aria-expanded', String(this.replaceMode));
+    this.sourceMatches = [];
+    this.sourceIndex = -1;
+    if (this.replaceMode) {
+      // Replacing changes the text itself, so work in the editor
+      this.search.clearHighlights();
+      if (this.currentMode === 'view') this.setMode('edit');
+      this.sourceFind(this.dom.searchInput.value);
+    } else if (this.dom.searchInput.value && this.currentMode !== 'edit') {
+      this.search.search(this.dom.searchInput.value);
+    } else {
+      this.dom.searchMatchCount.textContent = '0 of 0';
+    }
+    if (focus) {
+      this.dom.searchInput.focus();
+      this.dom.searchInput.select();
+    }
+  }
+
+  /** Find every match of the query in the editor text (case-insensitive) */
+  sourceFind(query, keepIndex = null) {
+    const text = this.editor.getContent();
+    const q = String(query || '');
+    this.sourceMatches = [];
+    if (q) {
+      const hay = text.toLowerCase();
+      const needle = q.toLowerCase();
+      let at = hay.indexOf(needle);
+      while (at !== -1 && this.sourceMatches.length < 100000) {
+        this.sourceMatches.push(at);
+        at = hay.indexOf(needle, at + needle.length);
+      }
+    }
+    const total = this.sourceMatches.length;
+    if (!total) {
+      this.sourceIndex = -1;
+      this.dom.searchMatchCount.textContent = '0 of 0';
+      return;
+    }
+    if (keepIndex !== null) {
+      this.sourceIndex = Math.min(keepIndex, total - 1);
+    } else {
+      // Start from the first match at or after the cursor
+      const caret = this.dom.editorTextarea.selectionStart || 0;
+      const next = this.sourceMatches.findIndex((p) => p >= caret);
+      this.sourceIndex = next === -1 ? 0 : next;
+    }
+    this.showSourceMatch();
+  }
+
+  sourceStep(delta) {
+    const total = (this.sourceMatches || []).length;
+    if (!total) return;
+    this.sourceIndex = (this.sourceIndex + delta + total) % total;
+    this.showSourceMatch();
+  }
+
+  /** Select the current match in the editor and bring it into view */
+  showSourceMatch() {
+    const ta = this.dom.editorTextarea;
+    const start = this.sourceMatches[this.sourceIndex];
+    const len = this.dom.searchInput.value.length;
+    this.dom.searchMatchCount.textContent = `${this.sourceIndex + 1} of ${this.sourceMatches.length}`;
+    ta.setSelectionRange(start, start + len);
+    const before = ta.value.slice(0, start);
+    const line = before.split('\n').length - 1;
+    const totalLines = Math.max(1, ta.value.split('\n').length);
+    const target = (line / totalLines) * ta.scrollHeight - ta.clientHeight / 2;
+    ta.scrollTop = Math.max(0, target);
+  }
+
+  replaceCurrent() {
+    if (!this.replaceMode || !(this.sourceMatches || []).length) return;
+    const ta = this.dom.editorTextarea;
+    const query = this.dom.searchInput.value;
+    const start = this.sourceMatches[this.sourceIndex];
+    const replacement = this.dom.replaceInput.value;
+    ta.setRangeText(replacement, start, start + query.length, 'end');
+    this.editor.onChange(ta.value);
+    // Continue after the inserted text so a replacement that contains the query isn't matched again
+    const total = this.sourceMatches.length;
+    const wasLast = this.sourceIndex >= total - 1;
+    ta.setSelectionRange(start + replacement.length, start + replacement.length);
+    this.sourceFind(query);
+    if (wasLast && !this.sourceMatches.length) this.showToast('No more matches', 'info');
+  }
+
+  replaceAll() {
+    if (!this.replaceMode) return;
+    const query = this.dom.searchInput.value;
+    const count = (this.sourceMatches || []).length;
+    if (!query || !count) {
+      this.showToast('Nothing to replace', 'info');
+      return;
+    }
+    const replacement = this.dom.replaceInput.value;
+    const pattern = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+    // A function keeps "$" in the replacement literal
+    this.editor.setContent(this.editor.getContent().replace(pattern, () => replacement));
+    this.sourceFind(query);
+    this.showToast(`Replaced ${count} match${count === 1 ? '' : 'es'}`, 'success');
   }
 
   initEditorToolbar() {
     const tb = {
+      tbHeading1: () => this.editor.heading(1),
       tbHeading: () => this.editor.heading(2),
+      tbHeading3: () => this.editor.heading(3),
       tbBold: () => this.editor.bold(),
       tbItalic: () => this.editor.italic(),
+      tbUnderline: () => this.editor.underline(),
+      tbHighlight: () => this.editor.highlight(),
       tbStrikethrough: () => this.editor.strikethrough(),
       tbBulletList: () => this.editor.bulletList(),
       tbOrderedList: () => this.editor.orderedList(),
@@ -1724,9 +2187,16 @@ class AppController {
 
       if (e.dataTransfer && e.dataTransfer.files.length > 0) {
         const file = e.dataTransfer.files[0];
-        const res = await this.fileManager.handleDroppedFile(file);
-        if (res) {
-          this.showToast(`Loaded "${res.name}"`, 'success');
+        try {
+          const res = await this.fileManager.handleDroppedFile(file);
+          if (res && res.rejected) {
+            this.showToast(res.error || `Couldn't open "${res.name}"`, 'error');
+          } else if (res) {
+            
+          }
+        } catch (err) {
+          console.error('[Marko] Drop failed:', err);
+          this.showToast('Could not open the dropped file', 'error');
         }
       }
     });
@@ -1736,11 +2206,18 @@ class AppController {
   // PWA Support
   // ------------------------------------------------------------------------
   initPwa() {
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js').catch(() => {});
-      });
+    // Service worker only for the hosted web version. In Electron (file://) and the
+    // Android app it is useless and can serve stale assets after an update.
+    const isNativeShell = Boolean(window.electronAPI || window.Capacitor?.isNativePlatform?.());
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !isNativeShell) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    } else if ('serviceWorker' in navigator && isNativeShell) {
+      navigator.serviceWorker.getRegistrations?.()
+        .then((regs) => regs.forEach((r) => r.unregister()))
+        .catch(() => {});
     }
+
+    if (!this.dom.btnPwaInstall) return;
 
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
@@ -1773,7 +2250,7 @@ class AppController {
 
       if (this.dom.btnModalSetDefault) {
         if (res.isDefault) {
-          this.dom.btnModalSetDefault.textContent = '✓ Default Viewer';
+          this.dom.btnModalSetDefault.textContent = 'Marko is the default';
           this.dom.btnModalSetDefault.disabled = true;
           this.dom.btnModalSetDefault.style.opacity = '0.7';
         } else {
@@ -1797,12 +2274,12 @@ class AppController {
 
   async triggerSetDefaultApp() {
     if (!window.electronAPI || !window.electronAPI.setDefaultApp) {
-      this.showToast('Please set default app in Windows Settings', 'info');
+      this.showToast('Choose Marko in your system settings', 'info');
       return;
     }
 
     try {
-      this.showToast('Opening Windows Default Apps dialog...', 'info');
+      
       await window.electronAPI.setDefaultApp();
 
       if (this.dom.defaultAppBanner) {
@@ -1812,7 +2289,7 @@ class AppController {
       setTimeout(() => this.checkDefaultAppStatus(), 2500);
     } catch (err) {
       console.error('[Marko] Failed to trigger set default app:', err);
-      this.showToast('Could not open default app dialog', 'error');
+      this.showToast("Couldn't open Windows settings", 'error');
     }
   }
 
@@ -1829,18 +2306,29 @@ class AppController {
   }
 
   applyAiContent(newContent) {
+    if (!['markdown', 'text', 'docx'].includes(this.kind)) {
+      // Sheets, PDFs and images can't take Markdown: open the result as a new document
+      this.loadDocument('Assistant draft.md', newContent);
+      this.fileManager.lastSavedContent = null;
+      this.updateDirtyIndicator(true);
+      return;
+    }
     this.previousAiContent = this.currentContent;
     this.currentContent = newContent;
     this.editor.setContent(newContent);
     this.renderMarkdown();
     this.updateStats();
     this.updateDirtyIndicator(true);
-    if (this.claudeUI) {
-      this.claudeUI.updateContextPill();
+    if (this.assistant) {
+      this.assistant.updateContextPill();
     }
   }
 
   insertSnippetAtCursor(snippet) {
+    if (!['markdown', 'text', 'docx'].includes(this.kind)) {
+      this.applyAiContent(snippet);
+      return;
+    }
     if (this.currentMode === 'view') {
       this.setMode('edit');
     }
@@ -1848,9 +2336,28 @@ class AppController {
     this.renderMarkdown();
     this.updateStats();
     this.updateDirtyIndicator(true);
-    if (this.claudeUI) {
-      this.claudeUI.updateContextPill();
+    if (this.assistant) {
+      this.assistant.updateContextPill();
     }
+  }
+
+  /** Plain text & code files: syntax-highlighted read view */
+  renderTextFile() {
+    const text = this.currentContent || '';
+    if (text.length > 400000) {
+      this.dom.viewerProse.innerHTML = `<pre class="plain-text">${escapeHtml(text)}</pre>`;
+      return;
+    }
+    const lang = languageFor(this.currentFileName);
+    const longest = Math.max(2, ...(text.match(/`+/g) || ['']).map((m) => m.length));
+    const fence = '`'.repeat(longest + 1);
+    this.dom.viewerProse.innerHTML = renderMarkdownToHtml(`${fence}${lang || 'plaintext'}\n${text}\n${fence}`);
+    this.attachViewerInteractions();
+  }
+
+  reportOpenResult(res) {
+    if (res && res.error) this.showToast(res.error, 'error');
+    return res;
   }
 
   showToast(message, type = 'info') {
