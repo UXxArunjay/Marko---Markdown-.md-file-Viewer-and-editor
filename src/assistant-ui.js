@@ -130,6 +130,7 @@ export class AssistantUI {
             </div>
             <datalist id="aiModelList"></datalist>
             <small class="field-help" id="aiModelHelp"></small>
+            <div class="ai-links" id="aiLinks"></div>
           </div>
 
           <div class="field" id="fieldApiKey">
@@ -412,6 +413,44 @@ export class AssistantUI {
         ? 'Good choices: qwen3:8b (balanced), qwen3:4b (lighter), gemma3:4b. Run "ollama pull <name>" first.'
         : 'Use "Find models" to list what your server offers.';
     this.s$('#aiModelList').innerHTML = '';
+    this.renderModelLinks(providerId, []);
+  }
+
+  /** Links to get an API key, and (after "Find models") a page for every model found. */
+  renderModelLinks(providerId, models) {
+    const box = this.s$('#aiLinks');
+    if (!box) return;
+    const base = (this.s$('#aiBaseUrl')?.value || '').toLowerCase();
+    const keyLinks = [];
+    if (providerId === 'free' || base.includes('openrouter')) keyLinks.push(['Get a free OpenRouter key', 'https://openrouter.ai/keys']);
+    if (providerId === 'custom') {
+      if (base.includes('groq')) keyLinks.push(['Get a Groq key', 'https://console.groq.com/keys']);
+      if (base.includes('openai.com')) keyLinks.push(['Get an OpenAI key', 'https://platform.openai.com/api-keys']);
+      if (!keyLinks.length) {
+        keyLinks.push(['OpenRouter keys', 'https://openrouter.ai/keys'], ['Groq keys', 'https://console.groq.com/keys'], ['Together AI keys', 'https://api.together.ai/settings/api-keys']);
+      }
+    }
+    if (providerId === 'ollama') keyLinks.push(['Browse Ollama models', 'https://ollama.com/library']);
+
+    const modelPage = (id) => {
+      if (providerId === 'free' || base.includes('openrouter')) return `https://openrouter.ai/${id}`;
+      if (providerId === 'ollama') return `https://ollama.com/library/${id.split(':')[0]}`;
+      if (base.includes('groq')) return 'https://console.groq.com/docs/models';
+      return '';
+    };
+
+    const a = (text, url) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(text)} &#8599;</a>`;
+    let html = keyLinks.length ? `<div class="ai-links-keys">${keyLinks.map(([t, u]) => a(t, u)).join(' &nbsp;|&nbsp; ')}</div>` : '';
+    if (models.length) {
+      html += `<div class="ai-links-models">${models.map((m) => {
+        const page = modelPage(m.id);
+        return `<div class="ai-model-row"><button type="button" class="ai-model-pick" data-model="${escapeHtml(m.id)}" title="Use this model">${escapeHtml(m.id)}</button>${page ? a('Model page', page) : ''}</div>`;
+      }).join('')}</div>`;
+    }
+    box.innerHTML = html;
+    box.querySelectorAll('.ai-model-pick').forEach((b) => b.addEventListener('click', () => {
+      this.s$('#aiModel').value = b.dataset.model;
+    }));
   }
 
   async loadModelSuggestions() {
@@ -434,6 +473,7 @@ export class AssistantUI {
       this.s$('#aiModelHelp').textContent = `Found ${models.length} model${models.length === 1 ? '' : 's'}: ${models.slice(0, 6).map((m) => m.id).join(', ')}${models.length > 6 ? ', …' : ''}`;
       if (!this.s$('#aiModel').value) this.s$('#aiModel').value = models[0].id;
     }
+    this.renderModelLinks(providerId, models);
   }
 
   saveSettings() {

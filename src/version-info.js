@@ -5,7 +5,7 @@
 
 export const APP_INFO = {
   name: 'Marko',
-  version: '2.0.0',
+  version: '2.1.0',
   releaseDate: 'November 2026',
   channel: 'Stable Channel',
   tagline: 'High-performance cross-platform Markdown (.md) Viewer & Editor',
@@ -29,9 +29,17 @@ export const APP_INFO = {
   ],
   changelog: [
     {
+      version: '2.1.0',
+      date: 'December 2026',
+      isLatest: true,
+      title: 'Bug fixes and improvements',
+      highlights: [
+        'Bug fixes and improvements.'
+      ]
+    },
+    {
       version: '2.0.0',
       date: 'November 2026',
-      isLatest: true,
       title: 'Opens Word, Excel, PDF, text and images; a calmer new look; a free open-source assistant',
       highlights: [
         'Open Word (.docx), Excel and other spreadsheets (.xlsx, .xls, .ods, .csv), PDF, text and code files, and images, as well as Markdown.',

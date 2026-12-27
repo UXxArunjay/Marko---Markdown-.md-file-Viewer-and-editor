@@ -223,6 +223,12 @@ function loadApp() {
 // ---------------------------------------------------------------------------
 // IPC Handlers
 // ---------------------------------------------------------------------------
+// Opens only Windows' own "Speech" settings page (to add or download more system voices)
+ipcMain.handle('open-speech-settings', async () => {
+  if (process.platform !== 'win32') return false;
+  try { await shell.openExternal('ms-settings:speech'); return true; } catch { return false; }
+});
+
 ipcMain.handle('get-initial-file', () => {
   const file = pendingFile;
   pendingFile = null;

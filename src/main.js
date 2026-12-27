@@ -28,6 +28,8 @@ import { PdfView } from './pdf-view.js';
 import { APP_INFO, checkForAppUpdates } from './version-info.js';
 import { HomepageView } from './homepage-view.js';
 import { TouchManager } from './touch-manager.js';
+import { ZoomManager } from './zoom-manager.js';
+import { ReadAloud } from './read-aloud.js';
 import { USER_MANUAL_NAME, USER_MANUAL_CONTENT } from './user-manual-content.js';
 
 // ==========================================================================
@@ -273,6 +275,8 @@ class AppController {
 
     this.homepage = new HomepageView(this, this.dom.homepageContainer);
     this.touchManager = new TouchManager(this);
+    this.zoom = new ZoomManager(this);
+    this.readAloud = new ReadAloud(this);
 
     this.deferredPrompt = null;
     this.init();

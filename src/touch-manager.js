@@ -154,6 +154,9 @@ export class TouchManager {
    * 2. Two-Finger Pinch-to-Zoom Font Resizing
    */
   initPinchZoom() {
+    // Pinch zoom is handled smoothly by ZoomManager (zoom-manager.js).
+    return;
+    // eslint-disable-next-line no-unreachable
     const viewer = this.app.dom.viewerContainer;
     if (!viewer) return;
 
