@@ -97,6 +97,7 @@ export class ReadAloud {
         <button class="btn-action btn-text ra-stop">Stop</button>
       </div>
       <label class="ra-label">Speed <span class="ra-rate-val"></span><input class="ra-rate" type="range" min="0.5" max="2" step="0.1"></label>
+      <label class="ra-label">Preview<select class="ra-mode" aria-label="Preview mode"><option value="realtime">Real-time preview (converts a little, plays, repeats)</option><option value="full">Convert everything first, then play</option></select></label>
       <div class="ra-progwrap" hidden><progress class="ra-prog" max="1" value="0"></progress><span class="ra-pct">0%</span></div>
       <div class="ra-status" aria-live="polite"></div>
       <div class="ra-export">
@@ -112,6 +113,14 @@ export class ReadAloud {
       more: q('.ra-more'), lang: q('.ra-lang'), list: q('.ra-list'), status: q('.ra-status'), prog: q('.ra-prog'), progwrap: q('.ra-progwrap'), pct: q('.ra-pct'),
       save: q('.ra-save'), fmt: q('.ra-fmt'), hd: q('.ra-hdbody'), light: q('.ra-lightsec')
     };
+    this.mode = localStorage.getItem('marko-ra-mode') === 'full' ? 'full' : 'realtime';
+    this.el.mode = q('.ra-mode');
+    this.el.mode.value = this.mode;
+    this.el.mode.addEventListener('change', () => {
+      this.mode = this.el.mode.value === 'full' ? 'full' : 'realtime';
+      localStorage.setItem('marko-ra-mode', this.mode);
+      if (this.state !== 'idle' && this.isNeural()) this.restartFromCurrent();
+    });
     this.el.rate.value = String(this.rate);
     this.el.rateVal.textContent = `${this.rate.toFixed(1)}x`;
     q('.ra-x').addEventListener('click', () => this.toggle(false));
@@ -451,6 +460,7 @@ export class ReadAloud {
   async speakNeural() {
     const mine = ++this.token;
     const id = this.neuralId();
+    if (this.mode !== 'full') { await this.speakRealtime(mine, id); return; }
     try {
       this.setProgress(0);
       this.setStatus('Converting the whole text to voice...');
@@ -466,6 +476,44 @@ export class ReadAloud {
       a.onended = () => { URL.revokeObjectURL(url); if (mine === this.token) this.stop(); };
       a.onerror = () => { if (mine === this.token) { this.setStatus('Could not play this voice.'); this.stop(); } };
       if (this.state === 'playing') await a.play();
+    } catch (e) {
+      this.setProgress(null);
+      if (mine === this.token && e.message !== 'cancel') { this.setStatus('This voice could not start. Try another voice.'); this.stop(); }
+    }
+  }
+  /** Real-time preview: convert a few parts ahead, play each as soon as it is ready. */
+  async speakRealtime(mine, id) {
+    const chunks = this.chunks; const n = chunks.length;
+    const lanes = id.startsWith(HD) ? hdLaneCount() : 1;
+    const ahead = lanes + 2;
+    const jobs = new Map(); let produced = 0;
+    const start = (i) => {
+      if (i < n && !jobs.has(i)) jobs.set(i, speakToBlob(id, chunks[i]).then((b) => { produced++; if (mine === this.token) this.setProgress(produced / n); return b; }));
+    };
+    const dead = () => mine !== this.token || this.state === 'idle';
+    try {
+      this.setProgress(0);
+      for (let i = this.index; i < n; i++) {
+        if (dead()) return;
+        for (let k = i; k < Math.min(n, i + ahead); k++) start(k);
+        if (i === this.index) this.setStatus('Preparing the first part...');
+        const blob = await jobs.get(i); jobs.delete(i);
+        if (dead()) return;
+        while (this.state === 'paused' && mine === this.token) await new Promise((r) => setTimeout(r, 150));
+        if (dead()) return;
+        this.index = i;
+        this.setStatus(`Playing ${i + 1} of ${n}`);
+        await new Promise((res) => {
+          const url = URL.createObjectURL(blob);
+          const a = new Audio(url);
+          a.playbackRate = this.rate;
+          this.audio = a;
+          const fin = () => { URL.revokeObjectURL(url); res(); };
+          a.onended = fin; a.onerror = fin;
+          a.play().catch(fin);
+        });
+      }
+      if (mine === this.token) { this.setProgress(null); this.stop(); }
     } catch (e) {
       this.setProgress(null);
       if (mine === this.token && e.message !== 'cancel') { this.setStatus('This voice could not start. Try another voice.'); this.stop(); }
