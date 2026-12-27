@@ -5,7 +5,7 @@
 
 export const APP_INFO = {
   name: 'Marko',
-  version: '2.1.0',
+  version: '2.1.1',
   releaseDate: 'November 2026',
   channel: 'Stable Channel',
   tagline: 'High-performance cross-platform Markdown (.md) Viewer & Editor',
@@ -29,9 +29,18 @@ export const APP_INFO = {
   ],
   changelog: [
     {
-      version: '2.1.0',
+      version: '2.1.1',
       date: 'December 2026',
       isLatest: true,
+      title: 'Bug fixes and improvements',
+      highlights: [
+        'Bug fixes and improvements.'
+      ]
+    },
+    {
+      version: '2.1.0',
+      date: 'December 2026',
+      isLatest: false,
       title: 'Bug fixes and improvements',
       highlights: [
         'Bug fixes and improvements.'

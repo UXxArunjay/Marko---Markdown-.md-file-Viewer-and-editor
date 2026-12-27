@@ -36,3 +36,4 @@ release
 keystore.properties
 
 public/piper/
+public/kokoro/

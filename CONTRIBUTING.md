@@ -109,3 +109,9 @@ npm run build
 - **Modern JavaScript**: ES6+ modules (`import`/`export`), clean functional components, async/await for asynchronous actions.
 - **Accessibility & Performance**: Maintain responsive UI, high contrast, smooth animations, and fast load times.
 - **Commit Messages**: Follow standard conventional commits format (e.g. `feat: ...`, `fix: ...`, `docs: ...`, `refactor: ...`).
+
+## Join the team
+
+Anyone can contribute: fork the repo, make your change on a branch and open a pull request. Good first tasks are labelled `good first issue`.
+
+Want to become a regular member of the Marko team (collaborator access)? Email **business.arunjay@gmail.com** with your GitHub username and a link to your work or a short note on what you would like to build. You can also start a conversation in [GitHub Discussions](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/discussions).

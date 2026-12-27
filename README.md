@@ -39,11 +39,11 @@ Get the files from the [**latest release**](https://github.com/UXxArunjay/Marko-
 
 | Your device | File |
 | :--- | :--- |
-| Windows 10 / 11, 64-bit | [`Marko-Setup-2.1.0-x64.exe`](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/download/v2.1.0/Marko-Setup-2.1.0-x64.exe) |
-| Android phone or tablet | [`Marko-2.1.0.apk`](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/download/v2.1.0/Marko-2.1.0.apk) |
-| Mac with Apple chip (M1 and later) | [`Marko-2.1.0-mac-apple-silicon.dmg`](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/download/v2.1.0/Marko-2.1.0-mac-apple-silicon.dmg) |
-| Mac with Intel chip | [`Marko-2.1.0-mac-intel.dmg`](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/download/v2.1.0/Marko-2.1.0-mac-intel.dmg) |
-| iPhone or iPad (sideload) | [`Marko-2.1.0-ios-unsigned.ipa`](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/download/v2.1.0/Marko-2.1.0-ios-unsigned.ipa) |
+| Windows 10 / 11, 64-bit | [`Marko-Setup-2.1.1-x64.exe`](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/download/v2.1.1/Marko-Setup-2.1.1-x64.exe) |
+| Android phone or tablet | [`Marko-2.1.1.apk`](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/download/v2.1.1/Marko-2.1.1.apk) |
+| Mac with Apple chip (M1 and later) | [`Marko-2.1.1-mac-apple-silicon.dmg`](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/download/v2.1.1/Marko-2.1.1-mac-apple-silicon.dmg) |
+| Mac with Intel chip | [`Marko-2.1.1-mac-intel.dmg`](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/download/v2.1.1/Marko-2.1.1-mac-intel.dmg) |
+| iPhone or iPad (sideload) | [`Marko-2.1.1-ios-unsigned.ipa`](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/download/v2.1.1/Marko-2.1.1-ios-unsigned.ipa) |
 
 Every release includes `SHA256SUMS.txt` so you can verify your download.
 
@@ -97,7 +97,8 @@ Every release includes `SHA256SUMS.txt` so you can verify your download.
 
 ### Read aloud (offline text-to-speech)
 - Click the speaker button to hear any document or the text you selected, with Play, Pause, Stop and speed control.
-- Works on your device: uses your system voices instantly, and you can **download open-source neural voices (Piper)** inside Marko, choose your language, and use them **fully offline** afterwards.
+- Works on your device: uses your system voices instantly, and you can **download open-source neural voices** inside Marko and use them **fully offline** afterwards: natural **HD voices (Kokoro, English and Hindi)** and many more languages through Piper.
+- **Text to audio converter:** turn any document into an **MP3 or WAV** file with **Save as audio**.
 - Nothing is sent to any server when reading aloud.
 
 ### AI writing assistant
@@ -116,7 +117,7 @@ In **Assistant settings**, **Find models** lists the available models with a lin
 - **Word:** page layout is simplified when you save. Columns, headers, footers, comments, tracked changes and text boxes are not kept.
 - **Excel:** cell colors, fonts, borders, charts, pivot tables and macros are not shown and may be lost when saving an `.xlsx`. Very large sheets show the first 2,000 rows and 200 columns.
 - **PDF:** existing text can't be edited in place. Password-protected PDFs open read-only.
-- **Read aloud voices:** system voices depend on your device. Languages missing from the downloadable neural voices (for example Hindi) can use the voices installed in your system settings.
+- **Read aloud voices:** system voices depend on your device. Languages missing from the downloadable neural voices can use the voices installed in your system settings.
 
 ## Keyboard shortcuts
 
@@ -182,11 +183,11 @@ npm run electron:start   # desktop app
 
 **Android signing.** A release build is signed only when `android/keystore.properties` exists or the `MARKO_KEYSTORE_*` environment variables are set. Both the keystore and that file are git-ignored. Never commit them.
 
-**Releases.** Pushing a tag like `v2.1.0` runs `.github/workflows/release.yml`, which builds Windows, Android, macOS and iOS and publishes the release with checksums.
+**Releases.** Pushing a tag like `v2.1.1` runs `.github/workflows/release.yml`, which builds Windows, Android, macOS and iOS and publishes the release with checksums.
 
 ### Built with
 
-Vite, Electron, Capacitor · marked, DOMPurify, KaTeX, Mermaid, highlight.js · pdf.js and pdf-lib · mammoth, turndown and docx · SheetJS and fast-formula-parser · Piper TTS (MIT) via ONNX Runtime Web.
+Vite, Electron, Capacitor · marked, DOMPurify, KaTeX, Mermaid, highlight.js · pdf.js and pdf-lib · mammoth, turndown and docx · SheetJS and fast-formula-parser · Kokoro-82M (Apache-2.0) and Piper TTS (MIT) via ONNX Runtime Web.
 
 ### Project layout
 
@@ -209,6 +210,11 @@ src/
 
 Issues, ideas and pull requests are welcome. If Marko helps you, please **star the repository** so more people can find it. Read the [Contributing Guide](./CONTRIBUTING.md), the [Code of Conduct](./CODE_OF_CONDUCT.md) and the [Security Policy](./SECURITY.md).
 
+## Join the team
+
+Anyone can contribute: fork the repo, make your change on a branch and open a pull request. Good first tasks are labelled `good first issue`.
+
+Want to become a regular member of the Marko team (collaborator access)? Email **business.arunjay@gmail.com** with your GitHub username and a link to your work or a short note on what you would like to build. You can also start a conversation in [GitHub Discussions](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/discussions).
 ## License
 
 [MIT](./LICENSE) © 2026 Arunjay Patel ([UXxArunjay](https://github.com/UXxArunjay))

@@ -1234,3 +1234,9 @@ body.is-fullscreen .viewer-container { padding-top: 48px; }
 .ai-links a, .ai-links-keys a { color: var(--accent); }
 .ai-links-models { border-color: var(--rule); background: var(--desk); }
 .ai-model-row { border-bottom-color: var(--rule-soft); color: var(--ink); }
+
+.read-aloud-panel .ra-export { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+.read-aloud-panel .ra-export select { width: 80px; margin: 0; }
+.read-aloud-panel .ra-export .ra-save { flex: 1; }
+
+.read-aloud-panel .ra-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin-bottom:8px;border:1px solid var(--accent);border-radius:8px;background:var(--desk)}.read-aloud-panel .ra-hd small{display:block;opacity:.75}

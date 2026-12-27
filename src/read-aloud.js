@@ -3,7 +3,7 @@
  * Engine 1: system voices (Web Speech API) - the voices installed on Windows / macOS / Android / iOS.
  * Engine 2: downloadable neural voices (Piper, open source) - download once inside Marko, then offline.
  */
-import { listCatalog, storedVoices, downloadVoice, removeVoice, speakToBlob, formatSize } from './neural-voices.js';
+import { listCatalog, storedVoices, downloadVoice, removeVoice, speakToBlob, formatSize, HD_VOICES, kokoroReady, downloadKokoro, removeKokoro } from './neural-voices.js';
 
 const LS = { voice: 'marko_tts_voice', rate: 'marko_tts_rate' };
 const NEURAL = 'piper:';
@@ -64,6 +64,17 @@ export class ReadAloud {
     this.neuralIds = await storedVoices();
     const sel = this.el.voice;
     sel.innerHTML = '';
+    if (kokoroReady()) {
+      const g = document.createElement('optgroup');
+      g.label = 'HD voices (offline)';
+      HD_VOICES.forEach((v) => {
+        const o = document.createElement('option');
+        o.value = v.id;
+        o.textContent = `${v.name} - ${v.lang}, ${v.gender}`;
+        g.appendChild(o);
+      });
+      sel.appendChild(g);
+    }
     if (this.neuralIds.length) {
       const g = document.createElement('optgroup');
       g.label = 'Downloaded voices (offline)';
@@ -110,11 +121,16 @@ export class ReadAloud {
       <label class="ra-label">Voice<select class="ra-voice"></select></label>
       <label class="ra-label">Speed <span class="ra-rate-val"></span><input class="ra-rate" type="range" min="0.5" max="2" step="0.1"></label>
       <div class="ra-status" aria-live="polite"></div>
+      <div class="ra-export">
+        <select class="ra-fmt" aria-label="Audio format"><option value="mp3">MP3</option><option value="wav">WAV</option></select>
+        <button class="btn-action ra-save">Save as audio</button>
+      </div>
       <div class="ra-actions">
         <button class="btn-action btn-text ra-dl">Download voices</button>
         <button class="btn-action btn-text ra-more">System voices</button>
       </div>
       <div class="ra-manager" hidden>
+        <div class="ra-hd"></div>
         <label class="ra-label">Language<select class="ra-lang"></select></label>
         <div class="ra-list"></div>
       </div>
@@ -125,6 +141,9 @@ export class ReadAloud {
       panel, play: q('.ra-play'), stop: q('.ra-stop'), voice: q('.ra-voice'), rate: q('.ra-rate'), rateVal: q('.ra-rate-val'),
       more: q('.ra-more'), dl: q('.ra-dl'), manager: q('.ra-manager'), lang: q('.ra-lang'), list: q('.ra-list'), status: q('.ra-status')
     };
+    this.el.save = q('.ra-save');
+    this.el.fmt = q('.ra-fmt');
+    this.el.save.addEventListener('click', () => this.exportAudio());
     this.el.rate.value = String(this.rate);
     this.el.rateVal.textContent = `${this.rate.toFixed(1)}x`;
     q('.ra-x').addEventListener('click', () => this.toggle(false));
@@ -145,12 +164,14 @@ export class ReadAloud {
     this.el.more.addEventListener('click', () => this.getMoreVoices());
     this.el.dl.addEventListener('click', () => this.toggleManager());
     this.el.lang.addEventListener('change', () => this.renderList());
+    this.el.hd = q('.ra-hd');
 
     const btn = document.getElementById('btnReadAloud');
     if (btn) btn.addEventListener('click', () => this.toggle());
   }
 
-  isNeural() { return this.voiceURI.startsWith(NEURAL); }
+  isNeural() { return this.voiceURI.startsWith(NEURAL) || this.voiceURI.startsWith('kokoro:'); }
+  neuralId() { return this.voiceURI.startsWith(NEURAL) ? this.voiceURI.slice(NEURAL.length) : this.voiceURI; }
   setStatus(t) { this.el.status.textContent = t || ''; }
 
   toggle(force) {
@@ -164,6 +185,7 @@ export class ReadAloud {
     const m = this.el.manager;
     m.hidden = !m.hidden;
     if (m.hidden) return;
+    this.renderHd();
     if (!this.catalog) {
       this.el.list.textContent = 'Loading voice list...';
       try {
@@ -182,13 +204,46 @@ export class ReadAloud {
       });
       const pref = (navigator.language || 'en-US').replace('-', '_');
       const opts = Array.from(this.el.lang.options);
-      const hit = opts.find((o) => o.value === pref) || opts.find((o) => o.value.startsWith('en_US'));
+      const hit = opts.find((o) => o.value === pref) || opts.find((o) => o.value.startsWith(pref.slice(0, 2))) || opts.find((o) => o.value === 'en_US');
       if (hit) this.el.lang.value = hit.value;
     }
     this.renderList();
   }
 
+  renderHd() {
+    const box = this.el.hd;
+    const ready = kokoroReady();
+    box.innerHTML = '<div class="ra-vname"><b>HD voices (recommended)</b><small>Natural, expressive voices in English (US and UK) and Hindi. One download of about 120 MB, then works offline.</small></div><div class="ra-vbtns"></div>';
+    const btns = box.querySelector('.ra-vbtns');
+    const act = document.createElement('button');
+    act.className = 'btn-action btn-text';
+    act.textContent = ready ? 'Remove' : 'Download HD voices';
+    act.addEventListener('click', async () => {
+      act.disabled = true;
+      try {
+        if (ready) {
+          await removeKokoro();
+          if (this.voiceURI.startsWith('kokoro:')) { this.stop(); this.voiceURI = ''; }
+        } else {
+          this.setStatus('Downloading HD voices (about 120 MB). This can take a few minutes...');
+          await downloadKokoro((p, voices) => {
+            act.textContent = voices ? `Voices ${Math.round(voices * 100)}%` : `${Math.round(p * 100)}%`;
+          });
+          this.voiceURI = 'kokoro:af_heart';
+          localStorage.setItem(LS.voice, this.voiceURI);
+          this.setStatus('HD voices ready.');
+        }
+      } catch (e) {
+        this.setStatus('HD download failed. Check your internet connection and try again.');
+      }
+      await this.refreshVoices();
+      this.renderHd();
+    });
+    btns.appendChild(act);
+  }
+
   renderList() {
+    this.renderHd();
     const list = this.el.list;
     list.innerHTML = '';
     const rows = (this.catalog || []).filter((v) => v.lang === this.el.lang.value);
@@ -210,7 +265,10 @@ export class ReadAloud {
             await removeVoice(v.id);
             if (this.voiceURI === NEURAL + v.id) { this.stop(); this.voiceURI = ''; }
           } else {
+            act.textContent = 'Downloading...';
+            this.setStatus(`Downloading ${v.name.replace(/_/g, ' ')} (${formatSize(v.size)})...`);
             await downloadVoice(v.id, (p) => { act.textContent = `${Math.round(p * 100)}%`; });
+            this.setStatus('Voice downloaded.');
           }
         } catch (e) {
           this.setStatus('Download failed. Check your internet connection and try again.');
@@ -282,7 +340,7 @@ export class ReadAloud {
   }
 
   synthChunk(i) {
-    const id = this.voiceURI.slice(NEURAL.length);
+    const id = this.neuralId();
     return speakToBlob(id, this.chunks[i]).then((b) => URL.createObjectURL(b));
   }
 
@@ -336,6 +394,77 @@ export class ReadAloud {
 
   ui() {
     this.el.play.textContent = this.state === 'playing' ? 'Pause' : this.state === 'paused' ? 'Resume' : 'Play';
+  }
+
+  /** Turn the document (or selection) into an MP3 / WAV file with the chosen downloaded voice. */
+  async exportAudio() {
+    if (this.exporting) { this.exportCancel = true; return; }
+    if (!this.isNeural()) {
+      this.setStatus('To save audio, pick a downloaded voice (use "Download voices").');
+      return;
+    }
+    const text = this.documentText();
+    if (!text) { this.setStatus('Nothing to convert in this document.'); return; }
+    const id = this.neuralId();
+    const chunks = splitChunks(text);
+    const fmt = this.el.fmt.value;
+    this.stop();
+    this.exporting = true; this.exportCancel = false;
+    this.el.save.textContent = 'Cancel';
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const parts = []; let sr = 22050;
+      for (let i = 0; i < chunks.length; i++) {
+        if (this.exportCancel) throw new Error('cancel');
+        this.setStatus(`Converting ${i + 1} of ${chunks.length}...`);
+        const blob = await speakToBlob(id, chunks[i]);
+        const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
+        sr = buf.sampleRate;
+        parts.push(buf.getChannelData(0).slice());
+        parts.push(new Float32Array(Math.round(sr * 0.18)));
+      }
+      ctx.close?.();
+      const total = parts.reduce((n, p) => n + p.length, 0);
+      const pcm = new Int16Array(total);
+      let o = 0;
+      parts.forEach((p) => { for (let i = 0; i < p.length; i++) { const v = Math.max(-1, Math.min(1, p[i])); pcm[o++] = v < 0 ? v * 0x8000 : v * 0x7fff; } });
+      let out;
+      if (fmt === 'mp3') {
+        this.setStatus('Making MP3...');
+        const { Mp3Encoder } = await import('@breezystack/lamejs');
+        const enc = new Mp3Encoder(1, sr, 128);
+        const data = [];
+        for (let i = 0; i < pcm.length; i += 1152) {
+          const b = enc.encodeBuffer(pcm.subarray(i, i + 1152));
+          if (b.length) data.push(new Uint8Array(b));
+        }
+        const end = enc.flush();
+        if (end.length) data.push(new Uint8Array(end));
+        out = new Blob(data, { type: 'audio/mpeg' });
+      } else {
+        const wav = new ArrayBuffer(44 + pcm.length * 2);
+        const dv = new DataView(wav);
+        const w = (off, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i)); };
+        w(0, 'RIFF'); dv.setUint32(4, 36 + pcm.length * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+        dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+        dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+        w(36, 'data'); dv.setUint32(40, pcm.length * 2, true);
+        new Int16Array(wav, 44).set(pcm);
+        out = new Blob([wav], { type: 'audio/wav' });
+      }
+      const name = String(this.app.currentFileName || this.app.fileName || 'marko-audio').replace(/\.[^.]+$/, '').replace(/[^\w\- ]+/g, '').trim() || 'marko-audio';
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(out);
+      a.download = `${name}.${fmt}`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      this.setStatus(`Saved ${name}.${fmt}`);
+    } catch (e) {
+      this.setStatus(e.message === 'cancel' ? 'Cancelled.' : 'Could not make the audio file. Try another voice.');
+    } finally {
+      this.exporting = false;
+      this.el.save.textContent = 'Save as audio';
+    }
   }
 
   getMoreVoices() {
