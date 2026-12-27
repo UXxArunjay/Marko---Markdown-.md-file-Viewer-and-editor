@@ -39,11 +39,11 @@ Get the files from the [**latest release**](https://github.com/UXxArunjay/Marko-
 
 | Your device | File |
 | :--- | :--- |
-| Windows 10 / 11, 64-bit | [`Marko-Setup-2.1.1-x64.exe`](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/download/v2.1.1/Marko-Setup-2.1.1-x64.exe) |
-| Android phone or tablet | [`Marko-2.1.1.apk`](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/download/v2.1.1/Marko-2.1.1.apk) |
-| Mac with Apple chip (M1 and later) | [`Marko-2.1.1-mac-apple-silicon.dmg`](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/download/v2.1.1/Marko-2.1.1-mac-apple-silicon.dmg) |
-| Mac with Intel chip | [`Marko-2.1.1-mac-intel.dmg`](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/download/v2.1.1/Marko-2.1.1-mac-intel.dmg) |
-| iPhone or iPad (sideload) | [`Marko-2.1.1-ios-unsigned.ipa`](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/download/v2.1.1/Marko-2.1.1-ios-unsigned.ipa) |
+| Windows 10 / 11, 64-bit | [`Marko-Setup-2.1.2-x64.exe`](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/download/v2.1.2/Marko-Setup-2.1.2-x64.exe) |
+| Android phone or tablet | [`Marko-2.1.2.apk`](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/download/v2.1.2/Marko-2.1.2.apk) |
+| Mac with Apple chip (M1 and later) | [`Marko-2.1.2-mac-apple-silicon.dmg`](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/download/v2.1.2/Marko-2.1.2-mac-apple-silicon.dmg) |
+| Mac with Intel chip | [`Marko-2.1.2-mac-intel.dmg`](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/download/v2.1.2/Marko-2.1.2-mac-intel.dmg) |
+| iPhone or iPad (sideload) | [`Marko-2.1.2-ios-unsigned.ipa`](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/download/v2.1.2/Marko-2.1.2-ios-unsigned.ipa) |
 
 Every release includes `SHA256SUMS.txt` so you can verify your download.
 
@@ -183,7 +183,7 @@ npm run electron:start   # desktop app
 
 **Android signing.** A release build is signed only when `android/keystore.properties` exists or the `MARKO_KEYSTORE_*` environment variables are set. Both the keystore and that file are git-ignored. Never commit them.
 
-**Releases.** Pushing a tag like `v2.1.1` runs `.github/workflows/release.yml`, which builds Windows, Android, macOS and iOS and publishes the release with checksums.
+**Releases.** Pushing a tag like `v2.1.2` runs `.github/workflows/release.yml`, which builds Windows, Android, macOS and iOS and publishes the release with checksums.
 
 ### Built with
 
