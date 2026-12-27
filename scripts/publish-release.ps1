@@ -1,6 +1,6 @@
 param(
-    [string]$Version = "1.3.0",
-    [string]$Message = "Release Marko v1.3.0"
+    [string]$Version = "2.0.0",
+    [string]$Message = "Release Marko v2.0.0"
 )
 
 $ErrorActionPreference = "Stop"

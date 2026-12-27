@@ -20,8 +20,9 @@ export default defineConfig({
       }
     }
   },
+  worker: { format: 'es' },
   build: {
     outDir: 'dist',
-    sourcemap: true
+    sourcemap: false
   }
 });

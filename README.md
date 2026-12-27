@@ -1,291 +1,222 @@
-# 🚀 Marko — Markdown (.md) File Viewer & Editor
+# Marko: Free Markdown Viewer & Editor for Windows, macOS, Android and iOS (also opens Word, Excel, PDF)
 
 <div align="center">
 
-<img src="./app-icons/android/icon_192x192.png" alt="Marko Logo" width="128" height="128" style="border-radius: 24px; box-shadow: 0 8px 24px rgba(0,0,0,0.3);" />
+<img src="./build/icon-512.png" alt="Marko - free open-source Markdown viewer and editor logo" width="120" height="120" />
 
-<h3>A fast, modern, distraction-free Markdown Viewer and Editor for Windows, macOS, Linux, and Mobile</h3>
+### The free, open-source, offline Markdown reader and editor that also opens Word (.docx), Excel (.xlsx), PDF, images and code
 
-[![Version](https://img.shields.io/badge/version-1.3.0-blue.svg?style=for-the-badge)](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases)
-[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Android%20%7C%20Web%20%7C%20macOS-green.svg?style=for-the-badge)](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor)
-[![Electron](https://img.shields.io/badge/Electron-44.5-47848F.svg?style=for-the-badge&logo=electron&logoColor=white)](https://electronjs.org/)
-[![Capacitor](https://img.shields.io/badge/Capacitor-8.5-119EFF.svg?style=for-the-badge&logo=capacitor&logoColor=white)](https://capacitorjs.com/)
-[![License](https://img.shields.io/badge/license-MIT-purple.svg?style=for-the-badge)](./LICENSE)
+[![Release](https://img.shields.io/github/v/release/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor?style=for-the-badge&color=1d3f94)](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/total?style=for-the-badge&color=1d3f94)](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases)
+[![Stars](https://img.shields.io/github/stars/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor?style=for-the-badge&color=1d3f94)](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/stargazers)
+[![License: MIT](https://img.shields.io/badge/license-MIT-purple.svg?style=for-the-badge)](./LICENSE)
+[![Platforms](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Android%20%7C%20iOS%20%7C%20Web-1d3f94.svg?style=for-the-badge)](#download-marko)
 
-<p align="center">
-  <a href="#-downloads--installers">Downloads</a> •
-  <a href="#-key-features">Key Features</a> •
-  <a href="#-mobile-support-android--ios">Mobile App</a> •
-  <a href="#-quick-start--development">Development</a> •
-  <a href="#-keyboard-shortcuts">Shortcuts</a> •
-  <a href="#-license">License</a>
-</p>
+[Download](#download-marko) · [Why Marko](#why-marko) · [File types](#what-marko-opens) · [Features](#features) · [Read aloud](#read-aloud-offline-text-to-speech) · [AI assistant](#ai-writing-assistant) · [Shortcuts](#keyboard-shortcuts) · [FAQ](#faq) · [Build](#build-it-yourself)
 
 </div>
 
 ---
 
-## 📥 Downloads & Installers
+**Marko** is a free, open-source **Markdown viewer and editor** (`.md` file reader) for **Windows, macOS, Android, iPhone/iPad and the web**. It works fully **offline**, needs **no account**, and opens the files people actually send you: **Word documents (.docx), Excel spreadsheets (.xlsx, .csv), PDFs, images, and source code**. It has a clean reading view, a live split-screen editor, Day / Night / Sepia themes, math, diagrams, spreadsheet formulas, PDF tools, an optional AI writing assistant, and **offline read-aloud (text-to-speech) with downloadable neural voices**.
 
-Get Marko for your favorite operating system:
+If you searched for a *markdown reader*, *markdown editor for Windows*, *open .md file on Android*, *free Typora alternative*, *offline markdown app*, *docx and xlsx viewer*, or *PDF editor with Markdown*, Marko is built for that.
 
-| Platform | Format | Release | Official High-Speed Download |
-| :--- | :--- | :---: | :--- |
-| **📱 Android Phone** | **APK** (`.apk`) | **v1.3.0** | [⬇️ **Download Marko-1.3.0.apk (Releases)**](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/latest) • [Alternative APK Link](./downloads/Marko-1.3.0.apk?raw=true) |
-| **💻 Windows PC** | **Installer** (`.exe`) | **v1.3.0** | [⬇️ **Download Marko-Setup-1.3.0.exe (Releases)**](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/latest) |
-| **💻 Windows Portable** | **No Install** (`.zip`) | **v1.3.0** | [⬇️ **Download from All Releases**](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases) |
+## Why Marko
 
-> [!TIP]
-> **Recommended:** Always download executable installers and APKs from the official [**GitHub Releases Page**](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/latest) to avoid Git LFS pointer text file issues and get maximum download speeds from GitHub CDN.
+| You want | Marko gives you |
+| :--- | :--- |
+| A simple `.md` file viewer | Opens Markdown in a calm reading view first, edit only when you want |
+| One app instead of five | Markdown, Word, Excel, PDF, images and code in one window |
+| Privacy | Everything runs on your device. No account, no tracking, no cloud |
+| Works everywhere | Windows, macOS, Android, iOS and a web version from one codebase |
+| Free forever | MIT licence, no ads, no paywall, no sign-up |
+| Accessibility | Zoom with `Ctrl +` / `Ctrl -` and pinch, read-aloud, three themes, adjustable fonts |
 
----
+## Download Marko
 
-## 📖 Overview
+Get the files from the [**latest release**](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/latest).
 
-**Marko** is designed from the ground up for writers, developers, researchers, and students who work with Markdown daily. Unlike traditional text editors that treat preview as a secondary thought, **Marko opens files in View Mode by default**, providing a clean, book-like reading typography experience. 
+| Your device | File |
+| :--- | :--- |
+| Windows 10 / 11, 64-bit | [`Marko-Setup-2.1.4-x64.exe`](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/download/v2.1.4/Marko-Setup-2.1.4-x64.exe) |
+| Android phone or tablet | [`Marko-2.1.4.apk`](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/download/v2.1.4/Marko-2.1.4.apk) |
+| Mac with Apple chip (M1 and later) | [`Marko-2.1.4-mac-apple-silicon.dmg`](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/download/v2.1.4/Marko-2.1.4-mac-apple-silicon.dmg) |
+| Mac with Intel chip | [`Marko-2.1.4-mac-intel.dmg`](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/download/v2.1.4/Marko-2.1.4-mac-intel.dmg) |
+| iPhone or iPad (sideload) | [`Marko-2.1.4-ios-unsigned.ipa`](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/releases/download/v2.1.4/Marko-2.1.4-ios-unsigned.ipa) |
 
-When you're ready to make edits, seamlessly switch to **Edit Mode** or a side-by-side **Split Mode** with synchronized scrolling.
+Every release includes `SHA256SUMS.txt` so you can verify your download.
 
----
+### First-time install notes
 
-## ✨ Key Features
+- **Windows:** the installer isn't signed with a paid certificate yet, so SmartScreen may show "Windows protected your PC". Choose **More info**, then **Run anyway**. Updating over an older Marko closes the running app for you and keeps your settings and data.
+- **Android:** the APK is signed with Marko's release key. Because it comes from outside the Play Store, Android asks you to allow installs from your browser or file manager. If you are upgrading from 1.x, uninstall the old Marko first.
+- **Mac:** the app isn't notarized by Apple. The first time, right-click Marko in Applications and choose **Open**.
+- **iPhone and iPad:** the `.ipa` is unsigned. Install it with AltStore or Sideloadly, which sign it with your own Apple ID.
 
-### 🧘 Single-Tap Zen Fullscreen Mode
-* **Distraction-Free Immersion:** Tap anywhere in the reading area to instantly collapse all headers, toolbars, and menus into pure fullscreen mode.
-* **1-Tap Restore:** Single tap anywhere again (or press `Esc` / `F11`) to immediately bring back navigation controls.
-* **Smart Tap Detection:** Intelligently ignores taps on links, task checkboxes, code copy buttons, and text selections.
+## What Marko opens
 
-### ℹ️ Integrated About Marko & Update Center
-* **Built-In Version Details:** View the exact version, release notes, and architecture stack directly inside the app.
-* **Live "Check for Updates" Button:** 1-click check against the GitHub Releases API to notify you of newer releases with direct download links.
-* **Persistent Changelog:** Complete update history available offline within the application.
+| Kind | File types | Read | Edit and save |
+| :--- | :--- | :---: | :---: |
+| Markdown | `.md` `.markdown` `.mdx` | Yes | Yes |
+| Word | `.docx` | Yes | Yes, as text and structure |
+| Spreadsheets | `.xlsx` `.xlsm` `.xls` `.ods` `.csv` `.tsv` | Yes | Yes |
+| PDF | `.pdf` | Yes | Pages, notes, forms, signature |
+| Images | `.png` `.jpg` `.gif` `.webp` `.svg` `.bmp` `.avif` `.ico` | Yes | No |
+| Text and code | `.txt` `.json` `.xml` `.yaml` `.html` `.css` `.js` `.py` and about 80 more | Yes, with syntax colors | Yes |
 
-### 📈 Reading Progress Bar & Typography Controls
-* **Live Scroll Indicator:** Sleek accent progress bar at the very top of the window indicating reading completion from 0% to 100%.
-* **Reading Style Customizer:** Seamlessly adjust font family (Modern Sans, Literary Serif, Monospace), font size, and column width.
-* **Auto-Save Draft Recovery:** Silent background persistence protects unsaved notes if the browser or system restarts.
+## Features
 
-### 📱 Full Native Mobile Experience (Android & Mobile Web)
-* **Left Slide-Over TOC Drawer:** Off-canvas table of contents with frosted glass backdrop blur and touch-optimized navigation.
-* **Thumb-Zone Bottom Navigation:** 5 quick-access tabs (`View`, `Edit`, `Save`, `Claude AI`, `More`).
-* **Slide-Up Action Sheet:** 3x3 touch grid for New Doc, File Open, Find, Outline, PDF Export, and Themes.
-* **Keyboard-Aware Touch Toolbar:** Single-row horizontally scrollable Markdown formatting bar above the mobile keyboard.
-* **Safe-Area Insets & 100dvh:** Seamless integration on bezel-less screens and notch devices.
+### Markdown reading and writing
+- Clean reading view first; switch to **Edit** or **Side by side** (live preview) when you want to change something.
+- GitHub Flavored Markdown: tables, task lists, callouts (`> [!NOTE]`), footnotes.
+- Math with **KaTeX**, diagrams with **Mermaid**, syntax highlighting for 100+ languages.
+- Formatting bar: H1, H2, H3, bold, italic, underline, strikethrough, highlight, lists, quotes, tables, links.
+- **Find** (`Ctrl+F`) and **Find and replace** (`Ctrl+H`).
+- Contents panel that follows where you are in the document.
+- **Day, Night and Sepia** themes, three typefaces, adjustable text size and line width.
+- **Zoom** with `Ctrl +`, `Ctrl -`, `Ctrl 0`, `Ctrl + mouse wheel`, and two-finger **pinch** on touchpads and touchscreens.
+- Focus mode, drafts that survive a crash, starred and recent files.
+- Export to PDF, a standalone web page, or Markdown.
 
-### 🌊 Sleek Universal Theme-Matching Scrollbars
-* Custom slim pill scrollbars that automatically adapt color, opacity, and hover states to the active theme (**Dark**, **Light**, or **Warm Sepia**).
-* Zero jarring default browser grey scrollbars; completely unified visual design across all operating systems.
+### Word (.docx) viewer and editor
+- Opens `.docx` as editable text: headings, bold, italic, underline, highlight, lists, tables, links and pictures.
+- Saves back to `.docx`; Marko asks before replacing your original, or saves a copy.
 
-### 🤖 Built-In Claude AI Assistant
-* **Direct Anthropic Integration:** Chat with Claude 3.7 Sonnet, Claude 3.5 Sonnet, and Claude 3.5 Haiku.
-* **Extended Thinking (Long Think):** Toggle deep multi-step reasoning for complex research.
-* **Document Context Awareness:** Claude reads your open Markdown document and current selection.
-* **Visual Diff Review:** Review AI-proposed document changes with interactive line diffs before applying.
+### Excel and CSV spreadsheet viewer and editor
+- Multiple sheets, formula bar, edit any cell.
+- Formulas recalculate as you type: `SUM`, `AVERAGE`, `IF`, `VLOOKUP` and several hundred more, including references to other sheets.
+- Select a range to see Sum, Average and Count. Insert and delete rows or columns, sort A to Z.
+- Saves in the format you opened: `.xlsx`, `.xls`, `.ods`, `.csv` or `.tsv`.
 
-### 👁️ Reading-First Philosophy (Default View Mode)
-Every `.md` file opens instantly in a distraction-free, beautifully formatted reading view. Clean line lengths, elegant headings, and balanced line-height ensure maximum legibility.
+### PDF viewer and editor
+- Smooth page view with selectable text and zoom.
+- Rotate, delete and reorder pages, merge another PDF, save chosen pages as a new PDF.
+- Type text, highlight, draw and place your signature, fill in form fields, with undo.
+- **Edit as text** turns a PDF into a Markdown document.
 
-### ✏️ Flexible Multi-Mode Workflow
-- **View Mode (`Default`)**: Clean reader view with rendered tables, diagrams, and math.
-- **Edit Mode (`Ctrl + E`)**: Fast Markdown editor with markdown-aware shortcut toolbar.
-- **Split Mode**: Side-by-side editing with instant live preview.
+### Read aloud (offline text-to-speech)
+- Click the speaker button to hear any document or the text you selected, with Play, Pause, Stop and speed control.
+- Works on your device: uses your system voices instantly, and you can **download open-source neural voices** inside Marko and use them **fully offline** afterwards: natural **HD voices (Kokoro, English and Hindi)** and many more languages through Piper.
+- **Text to audio converter:** turn any document into an **MP3 or WAV** file with **Save as audio**.
+- Nothing is sent to any server when reading aloud.
 
-### 🧮 KaTeX Mathematical Typesetting
-Full zero-latency rendering of scientific notes and formulas:
-- Inline equations: `$E = mc^2$`
-- Block equations:
-  ```latex
-  \int_{-\infty}^{\infty} e^{-x^2} dx = \sqrt{\pi}
-  ```
+### AI writing assistant
+The assistant can proofread, summarize, tighten, outline and translate the open document, and shows a line-by-line comparison before any change is applied. You choose where it runs:
 
-### 📊 Native Mermaid Diagrams
-Create architecture charts, flowcharts, sequence diagrams, and class diagrams directly inside your markdown:
-```mermaid
-graph TD
-    A[Markdown File] --> B[Marko Engine]
-    B --> C[Instant View]
-    B --> D[Live Editor]
-    B --> E[Export PDF / HTML]
-```
+| Option | What it is | Needs |
+| :--- | :--- | :--- |
+| **Free online** | Free models through [OpenRouter](https://openrouter.ai) | Your own free key from [openrouter.ai/keys](https://openrouter.ai/keys) |
+| **Ollama on this computer** | Any model you've pulled, for example `qwen3:8b` | [Ollama](https://ollama.com) running locally. Private and offline |
+| **Other server** | Any OpenAI-compatible server: LM Studio, llama.cpp, OpenRouter, Groq | Server address and your own key |
 
-### 🎨 Syntax Highlighting & Code Blocks
-- Automatic syntax highlighting for 100+ languages with **Highlight.js**.
-- Code language badges and a convenient **1-Click Copy** button.
+In **Assistant settings**, **Find models** lists the available models with a link to each model's page and to where you can get an API key. Nothing is sent anywhere until you send a message, and no API key is built into the app.
 
-### 💡 GitHub-Flavored Markdown (GFM) & Callouts
-Supports all modern GitHub callouts with distinct color-coded styling:
-> [!NOTE]
-> Helpful background notes or details.
+## Good to know
 
-> [!TIP]
-> Pro-tips and workflow optimizations.
+- **Word:** page layout is simplified when you save. Columns, headers, footers, comments, tracked changes and text boxes are not kept.
+- **Excel:** cell colors, fonts, borders, charts, pivot tables and macros are not shown and may be lost when saving an `.xlsx`. Very large sheets show the first 2,000 rows and 200 columns.
+- **PDF:** existing text can't be edited in place. Password-protected PDFs open read-only.
+- **Read aloud voices:** system voices depend on your device. Languages missing from the downloadable neural voices can use the voices installed in your system settings.
 
-> [!IMPORTANT]
-> Must-know crucial instructions.
-
-> [!WARNING]
-> Warnings and breaking changes.
-
-> [!CAUTION]
-> High-risk actions.
-
-### 📑 Dynamic Table of Contents (Outline)
-- Real-time scroll-spy table of contents tracking your reading progress.
-- Quick navigation through deep heading hierarchies (`H1` to `H6`).
-
-### 🔍 In-Document Search & Highlight
-Find terms instantly with `Ctrl + F`. Marko highlights matches directly across the rendered view and live editor with match counter and navigation controls.
-
-### 📤 Multi-Format Export
-- **Print to PDF**: Clean print stylesheet tailored for reports and documentation.
-- **Standalone HTML**: Self-contained HTML file with embedded styling.
-- **Raw Markdown**: Formatted `.md` file export.
-- **Copy HTML / Markdown**: Instant clipboard copying.
-
-### 🌓 Customizable Themes
-Switch between curated themes in 1 click:
-- 🌙 **Dark (Default)**: Eye-friendly deep obsidian aesthetic with matching translucent scrollbars.
-- ☀️ **Light Mode**: High-contrast, clean day reading with subtle slate scrollbars.
-- 📜 **Warm Sepia**: Paperback novel style for long-form reading with warm woodtone scrollbars.
-
-### 💾 Native File System & File Associations
-- Open and save directly to your local drive with the **File System Access API**.
-- Double-clicking `.md` and `.markdown` files on Windows automatically opens them in Marko.
-- Drag & Drop any `.md` file directly into the application window.
-
----
-
-## 🛠️ Quick Start & Development
-
-### 1. Prerequisites
-- [Node.js](https://nodejs.org/) (v18 or higher)
-- npm or yarn
-
-### 2. Clone the Repository
-```bash
-git clone https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor.git
-cd Marko---Markdown-.md-file-Viewer-and-editor
-```
-
-### 3. Install Dependencies
-```bash
-npm install
-```
-
-### 4. Run Development Server
-```bash
-npm run dev
-```
-Open [http://localhost:5173](http://localhost:5173) in your browser.
-
-### 5. Run as Electron Desktop App
-```bash
-npm run electron:start
-```
-
-### 6. Build the Windows Installer (`.exe`)
-```bash
-npm run dist:win
-```
-The compiled installer will be placed in the `release/` folder as `Marko Setup 1.2.0.exe`.
-
----
-
-## 📱 Mobile Support (Android & iOS)
-
-Marko is pre-configured with **Capacitor 8** for native mobile deployment.
-
-### Android:
-```bash
-# Build signed release APK (Default)
-npm run build:android
-
-# Or specifically:
-npm run build:android:release
-npm run build:android:debug
-```
-The output signed release APK is generated at:
-`android/app/build/outputs/apk/release/app-release.apk` (and copied to `downloads/Marko-1.3.0.apk`).
-
-### iOS (macOS required):
-```bash
-npm run build
-npm run cap:add:ios
-npm run cap:open:ios
-```
-
-For complete mobile configuration details, refer to [`CAPACITOR_MOBILE_GUIDE.md`](./CAPACITOR_MOBILE_GUIDE.md).
-
----
-
-## ⌨️ Keyboard Shortcuts
+## Keyboard shortcuts
 
 | Shortcut | Action |
 | :--- | :--- |
-| **`Ctrl / Cmd + O`** | Open local `.md` file |
-| **`Ctrl / Cmd + S`** | Save document directly to disk |
-| **`Ctrl / Cmd + N`** | Create new document |
-| **`Ctrl / Cmd + E`** | Switch View Mode ↔ Edit Mode |
-| **`Ctrl / Cmd + F`** | Find in document |
-| **`Ctrl / Cmd + B`** | Toggle Table of Contents sidebar |
-| **`Ctrl / Cmd + P`** | Export to PDF (Print preview) |
-| **`Tab / Shift + Tab`** | Indent / Unindent inside editor |
-| **`Escape`** | Close open modals or search bar |
+| `Ctrl/Cmd + O` | Open a file |
+| `Ctrl/Cmd + S` | Save |
+| `Ctrl/Cmd + N` | New document |
+| `Ctrl/Cmd + E` | Switch between reading and editing |
+| `Ctrl/Cmd + F` / `H` | Find / Find and replace |
+| `Ctrl/Cmd + +` / `-` / `0` | Zoom in / out / reset |
+| `Ctrl/Cmd + J` | Assistant |
+| `Ctrl/Cmd + B` | Show or hide the side panel |
+| `Ctrl/Cmd + P` | Print or save as PDF |
+| `F11` | Focus mode |
+| `F1` | Help and updates |
+| `Esc` | Close a dialog, the find bar, or a PDF tool |
 
----
+## FAQ
 
-## 🏗️ Project Architecture
+**What is Marko?**
+A free, open-source Markdown viewer and editor that also opens Word, Excel, PDF, images and code, on Windows, macOS, Android and iOS.
+
+**How do I open a `.md` file on Windows or Android?**
+Install Marko, then double-click the `.md` file (Windows) or choose Marko when Android asks which app should open it.
+
+**Is Marko really free? Does it collect data?**
+Yes, it is free under the MIT licence. There are no ads, no accounts and no analytics. Files stay on your device.
+
+**Does Marko work offline?**
+Yes. Reading, editing, spreadsheets, PDF tools and read-aloud (after you download a voice) all work without internet. Only the optional online AI assistant needs a connection.
+
+**Is Marko a Typora, Obsidian or MarkText alternative?**
+It is a lightweight alternative for reading and editing single Markdown files on any device, with the extra ability to open Office and PDF files. It is not a notes-vault or knowledge-graph app.
+
+**Can Marko edit Word documents and Excel spreadsheets?**
+Yes, basic editing: text and structure in `.docx`, cell values and formulas in spreadsheets. See [Good to know](#good-to-know) for limits.
+
+**Can Marko read Markdown aloud?**
+Yes. Use the speaker button. Voices run locally; you can download neural voices once and use them offline.
+
+**Is there a Linux version?**
+Not yet in the releases, but you can [build it yourself](#build-it-yourself) from source or use the web version.
+
+## Build it yourself
+
+You need [Node.js](https://nodejs.org/) 20 or newer.
+
+```bash
+git clone https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor.git
+cd Marko---Markdown-.md-file-Viewer-and-editor
+npm install
+npm run dev              # web app at http://localhost:5173
+npm run electron:start   # desktop app
+```
+
+| Target | Command | Needs |
+| :--- | :--- | :--- |
+| Windows installer (x64) | `npm run dist:win` | Windows |
+| macOS disk images | `npm run dist:mac` | macOS |
+| Android APK | `npm run build:android` | JDK 21, Android SDK |
+| iOS project | `npm run build:ios`, then open `ios/App` in Xcode | macOS, Xcode |
+
+**Android signing.** A release build is signed only when `android/keystore.properties` exists or the `MARKO_KEYSTORE_*` environment variables are set. Both the keystore and that file are git-ignored. Never commit them.
+
+**Releases.** Pushing a tag like `v2.1.4` runs `.github/workflows/release.yml`, which builds Windows, Android, macOS and iOS and publishes the release with checksums.
+
+### Built with
+
+Vite, Electron, Capacitor · marked, DOMPurify, KaTeX, Mermaid, highlight.js · pdf.js and pdf-lib · mammoth, turndown and docx · SheetJS and fast-formula-parser · Kokoro-82M (Apache-2.0) and Piper TTS (MIT) via ONNX Runtime Web.
+
+### Project layout
 
 ```
-Marko/
-├── app-icons/               # Original Android & iOS asset packages
-│   ├── android/             # 48x48 to 512x512 icons
-│   └── ios/                 # 40x40 to 1024x1024 icons
-├── build/                   # Electron builder packaging icons (.ico & .png)
-├── electron/                # Native Electron integration
-│   ├── main.cjs             # Desktop window, file associations, single instance lock
-│   └── preload.cjs          # Secure IPC communication bridge
-├── public/                  # Static assets & PWA manifest
-│   ├── favicon.ico          # Multi-resolution application icon
-│   ├── icon-192.png         # PWA icon 192x192
-│   ├── icon-512.png         # PWA icon 512x512
-│   └── manifest.webmanifest # Web App Manifest configuration
-├── src/                     # Core application source
-│   ├── main.js              # Coordinator and lifecycle manager
-│   ├── markdown-parser.js   # Marked + KaTeX + Mermaid + Highlight.js engine
-│   ├── editor.js            # Markdown editor toolbar and keyboard helpers
-│   ├── file-manager.js      # File System Access API & cross-platform fallbacks
-│   ├── export-manager.js    # PDF, standalone HTML, and clipboard exporter
-│   ├── outline.js           # Real-time Table of Contents & scroll-spy
-│   ├── search.js            # In-document search & highlight engine
-│   ├── sample-docs.js       # Preloaded showcase documents and templates
-│   └── style.css            # Responsive design system & themes
-├── capacitor.config.json    # Capacitor mobile bundle configuration
-├── index.html               # Main application shell
-├── package.json             # Scripts, dependencies, and electron-builder config
-└── vite.config.js           # Vite bundle configuration
+electron/        Desktop shell (main process, preload bridge)
+android/  ios/   Capacitor mobile projects and native file plugins
+src/
+  main.js              App controller
+  formats.js           File type registry, Word <-> Markdown
+  sheet-view.js        Spreadsheet viewer and editor
+  pdf-view.js          PDF viewer and editor
+  read-aloud.js        Read aloud panel and voice manager
+  zoom-manager.js      Keyboard, wheel and pinch zoom
+  ai-service.js        Assistant providers
+  markdown-parser.js   Markdown, math, diagrams, code coloring
+  design.css           Visual design and themes
 ```
 
----
+## Contributing
 
-## 🤝 Community & Contributing
+Issues, ideas and pull requests are welcome. If Marko helps you, please **star the repository** so more people can find it. Read the [Contributing Guide](./CONTRIBUTING.md), the [Code of Conduct](./CODE_OF_CONDUCT.md) and the [Security Policy](./SECURITY.md).
 
-We welcome contributions from everyone! To keep our community healthy and welcoming, please review our public repository guidelines:
+## Join the team
 
-- **[Contributing Guide](./CONTRIBUTING.md)**: Workflow, issue creation, branching, testing, and PR guidelines.
-- **[Code of Conduct](./CODE_OF_CONDUCT.md)**: Community standards and enforcement based on Contributor Covenant v2.1.
-- **[Security Policy](./SECURITY.md)**: Responsible disclosure process and reporting procedure.
+Anyone can contribute: fork the repo, make your change on a branch and open a pull request. Good first tasks are labelled `good first issue`.
 
----
+Want to become a regular member of the Marko team (collaborator access)? Email **business.arunjay@gmail.com** with your GitHub username and a link to your work or a short note on what you would like to build. You can also start a conversation in [GitHub Discussions](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/discussions).
+## License
 
-## 📄 License
+[MIT](./LICENSE) © 2026 Arunjay Patel ([UXxArunjay](https://github.com/UXxArunjay))
 
-This project is open-source and licensed under the [MIT License](./LICENSE).
-
----
-
-## 👤 Author & Maintainer
-
-Developed with ❤️ by **[UXxArunjay](https://github.com/UXxArunjay)**
-
-*Contributions, issues, and feature requests are welcome! Feel free to check the [issues page](https://github.com/UXxArunjay/Marko---Markdown-.md-file-Viewer-and-editor/issues).*
+<sub>Keywords: markdown viewer, markdown editor, markdown reader, md file viewer, md file editor, open .md file, offline markdown app, free typora alternative, docx viewer, xlsx viewer, csv editor, pdf editor, text to speech, read aloud markdown, electron, capacitor, windows, macos, android, ios, open source.</sub>

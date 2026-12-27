@@ -133,9 +133,26 @@ export class MarkdownEditor {
   strikethrough() { this.wrapSelection('~~', '~~', 'strikethrough text'); }
   codeInline() { this.wrapSelection('`', '`', 'code'); }
 
+  underline() { this.wrapSelection('<u>', '</u>', 'underlined text'); }
+  highlight() { this.wrapSelection('<mark>', '</mark>', 'highlighted text'); }
+
+  /** Make the current line a heading; changes the level if it already is one, removes it if it's the same level */
   heading(level = 2) {
-    const hashes = '#'.repeat(level) + ' ';
-    this.insertAtLineStart(hashes);
+    const ta = this.textarea;
+    const start = ta.selectionStart;
+    const value = ta.value;
+    const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+    let lineEnd = value.indexOf('\n', lineStart);
+    if (lineEnd === -1) lineEnd = value.length;
+    const line = value.slice(lineStart, lineEnd);
+    const existing = line.match(/^(#{1,6})\s+/);
+    const body = existing ? line.slice(existing[0].length) : line;
+    const prefix = existing && existing[1].length === level ? '' : '#'.repeat(level) + ' ';
+    ta.value = value.slice(0, lineStart) + prefix + body + value.slice(lineEnd);
+    const pos = lineStart + prefix.length + body.length;
+    ta.focus();
+    ta.setSelectionRange(pos, pos);
+    this.onChange(ta.value);
   }
 
   bulletList() { this.insertAtLineStart('- '); }

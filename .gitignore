@@ -29,3 +29,11 @@ release
 .env.local
 .env.*.local
 *.env
+
+# Signing secrets (never commit)
+*.jks
+*.keystore
+keystore.properties
+
+public/piper/
+public/kokoro/

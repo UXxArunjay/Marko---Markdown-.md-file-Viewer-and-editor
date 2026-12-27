@@ -7,8 +7,9 @@ android {
         applicationId "com.marko.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // Must increase on every release, otherwise Android refuses to update the app
+        versionCode 20104
+        versionName "2.1.4"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,22 +17,39 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Release signing: credentials come from android/keystore.properties (local, git-ignored)
+    // or from environment variables in CI (GitHub Actions secrets). Never hard-code them.
+    def keystoreProps = new Properties()
+    def keystorePropsFile = rootProject.file('keystore.properties')
+    if (keystorePropsFile.exists()) {
+        keystorePropsFile.withInputStream { keystoreProps.load(it) }
+    }
+    def signingValue = { String propKey, String envKey ->
+        def v = System.getenv(envKey)
+        return (v != null && !v.isEmpty()) ? v : keystoreProps.getProperty(propKey)
+    }
+    def releaseStoreFile = signingValue('storeFile', 'MARKO_KEYSTORE_FILE')
+    def hasReleaseSigning = releaseStoreFile != null && file(releaseStoreFile).exists()
+
     signingConfigs {
         release {
-            def keystoreFile = file("marko-release-key.jks")
-            if (keystoreFile.exists()) {
-                storeFile keystoreFile
-                storePassword "marko123456"
-                keyAlias "marko"
-                keyPassword "marko123456"
-                v1SigningEnabled true
-                v2SigningEnabled true
+            if (hasReleaseSigning) {
+                storeFile file(releaseStoreFile)
+                storePassword signingValue('storePassword', 'MARKO_KEYSTORE_PASSWORD')
+                keyAlias signingValue('keyAlias', 'MARKO_KEY_ALIAS')
+                keyPassword signingValue('keyPassword', 'MARKO_KEY_PASSWORD')
+                enableV1Signing true
+                enableV2Signing true
+                enableV3Signing true
             }
         }
     }
     buildTypes {
         release {
-            signingConfig signingConfigs.release
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
+            debuggable false
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
