@@ -229,6 +229,31 @@ ipcMain.handle('open-speech-settings', async () => {
   try { await shell.openExternal('ms-settings:speech'); return true; } catch { return false; }
 });
 
+// Windows "Graphics settings" preference for Marko only (0 = Windows decides, 1 = power saving/integrated, 2 = high performance/dedicated)
+const GPU_KEY = 'HKCU\\Software\\Microsoft\\DirectX\\UserGpuPreferences';
+function readGpuPref() {
+  return new Promise((resolve) => {
+    if (process.platform !== 'win32') return resolve(0);
+    require('child_process').execFile('reg', ['query', GPU_KEY, '/v', process.execPath], { windowsHide: true }, (err, out) => {
+      const m = !err && /GpuPreference=(\d)/.exec(out || '');
+      resolve(m ? Number(m[1]) : 0);
+    });
+  });
+}
+ipcMain.handle('get-gpu-preference', () => readGpuPref());
+ipcMain.handle('set-gpu-preference', (_e, value) => {
+  if (process.platform !== 'win32') return false;
+  const v = [0, 1, 2].includes(Number(value)) ? Number(value) : 0;
+  const cp = require('child_process');
+  const args = v === 0
+    ? ['delete', GPU_KEY, '/v', process.execPath, '/f']
+    : ['add', GPU_KEY, '/v', process.execPath, '/t', 'REG_SZ', '/d', `GpuPreference=${v};`, '/f'];
+  return new Promise((resolve) => cp.execFile('reg', args, { windowsHide: true }, (err) => {
+    if (err && v !== 0) return resolve(false);
+    resolve(true);
+    setTimeout(() => { app.relaunch(); app.exit(0); }, 400);
+  }));
+});
 ipcMain.handle('get-initial-file', () => {
   const file = pendingFile;
   pendingFile = null;

@@ -8,7 +8,7 @@
 import {
   listCatalog, storedVoices, downloadVoice, removeVoice, speakToBlob, formatSize, isMobileDevice,
   HD_VOICES, kokoroReady, downloadKokoro, removeKokoro, hdSettings, setHdSettings, hdLaneCount, hdNotes,
-  gpuAvailable, maxCpuLanes, cpuCores
+  gpuAvailable, gpuName, prepareHd, maxCpuLanes, cpuCores
 } from './neural-voices.js';
 
 const LS = { voice: 'marko_tts_voice', rate: 'marko_tts_rate' };
@@ -199,7 +199,9 @@ export class ReadAloud {
       <div class="ra-hd-actions"></div>
       <div class="ra-proc">
         <div class="ra-proc-title">Processing</div>
-        <label class="ra-check"><input type="checkbox" class="ra-gpu"> <span>Graphics card (GPU)<small class="ra-gpu-note">Faster. First use downloads a bigger model (about 330 MB).</small></span></label>
+        <label class="ra-check"><input type="checkbox" class="ra-gpu"> <span>Graphics card (GPU)<small class="ra-gpu-note">Faster. Ticking this downloads a bigger model (about 330 MB) once.</small></span></label>
+        <div class="ra-check ra-gpupick" hidden><span>Which graphics card<small class="ra-gpuname"></small><small>Windows lets one app use one card at a time. Changing it restarts Marko.</small></span>
+          <select class="ra-gpusel"><option value="0">Auto</option><option value="1">Integrated</option><option value="2">Dedicated</option></select></div>
         <label class="ra-check ra-cpurow"><span>Processor (CPU) workers<small>${cpuCores()} cores found. More workers = faster, uses more memory.</small></span>
           <select class="ra-cpu">${Array.from({ length: max + 1 }, (_, i) => `<option value="${i}">${i === 0 ? 'Off' : i}</option>`).join('')}</select></label>
         <small class="ra-help">GPU and CPU can run together: each one works on a different part of the text.</small>
@@ -217,12 +219,36 @@ export class ReadAloud {
     gpuAvailable().then((ok) => {
       if (!ok) { gpu.disabled = true; gpu.checked = false; box.querySelector('.ra-gpu-note').textContent = 'No compatible graphics card found on this device.'; }
     });
-    const apply = () => {
+    const api = window.electronAPI;
+    if (api?.getGpuPreference && api?.setGpuPreference) {
+      const pick = box.querySelector('.ra-gpupick');
+      const sel = box.querySelector('.ra-gpusel');
+      pick.hidden = false;
+      api.getGpuPreference().then((v) => { sel.value = String(v || 0); });
+      gpuName().then((n) => { box.querySelector('.ra-gpuname').textContent = n ? `Now using: ${n}` : ''; });
+      sel.addEventListener('change', async () => {
+        this.setStatus('Switching graphics card. Marko will restart...');
+        const ok = await api.setGpuPreference(parseInt(sel.value, 10));
+        if (!ok) this.setStatus('Could not change the graphics card setting.');
+      });
+    }
+    const apply = async () => {
       let next = { gpu: gpu.checked, cpu: parseInt(cpu.value, 10) || 0 };
       if (!next.gpu && next.cpu === 0) { next = { gpu: false, cpu: 1 }; cpu.value = '1'; }
       setHdSettings(next);
       this.pre.clear();
       this.setStatus('Processing updated. It applies from the next play.');
+      if (gpu.checked && kokoroReady()) {
+        gpu.disabled = true;
+        try {
+          this.setStatus('Downloading the graphics-card model (about 330 MB). Please wait...');
+          this.setProgress(0);
+          await prepareHd((p) => this.setProgress(p));
+          this.setStatus(['Graphics card is ready.', ...hdNotes()].join(' '));
+        } catch { this.setStatus('Could not set up the graphics card. Check your internet connection.'); }
+        this.setProgress(null);
+        gpu.disabled = false;
+      }
     };
     gpu.addEventListener('change', apply);
     cpu.addEventListener('change', apply);

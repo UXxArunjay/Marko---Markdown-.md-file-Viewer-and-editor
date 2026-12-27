@@ -3,6 +3,8 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 contextBridge.exposeInMainWorld('electronAPI', {
   getInitialFile: () => ipcRenderer.invoke('get-initial-file'),
   openSpeechSettings: () => ipcRenderer.invoke('open-speech-settings'),
+  getGpuPreference: () => ipcRenderer.invoke('get-gpu-preference'),
+  setGpuPreference: (v) => ipcRenderer.invoke('set-gpu-preference', v),
   readFile: (filePath) => ipcRenderer.invoke('read-file', filePath),
   onOpenFile: (callback) => {
     // Single listener only: re-registering (e.g. after a reload) must not open files twice

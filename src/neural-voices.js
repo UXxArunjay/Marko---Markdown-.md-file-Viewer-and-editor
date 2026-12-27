@@ -185,6 +185,17 @@ export const kokoroReady = () => localStorage.getItem(KOKORO_FLAG) === '1';
 export const cpuCores = () => Math.max(1, navigator.hardwareConcurrency || 4);
 export const maxCpuLanes = () => Math.max(1, Math.min(8, Math.floor(cpuCores() / 2)));
 
+export async function gpuName() {
+  try {
+    const a = await navigator.gpu?.requestAdapter();
+    const i = a?.info || {};
+    return [i.vendor, i.architecture].filter(Boolean).join(' ');
+  } catch { return ''; }
+}
+
+/** Load the HD engine now (downloads the bigger graphics-card model when the GPU is switched on). */
+export async function prepareHd(onProgress) { await ensureKokoro(onProgress); }
+
 export async function gpuAvailable() {
   try { return Boolean(navigator.gpu && await navigator.gpu.requestAdapter()); } catch { return false; }
 }
